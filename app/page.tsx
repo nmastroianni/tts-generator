@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import Cookies from 'js-cookie'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -88,18 +89,90 @@ const languages = [
   { value: 'pt-BR', label: 'Portuguese (Brazil)' },
 ]
 
+function getInitialFormValues() {
+  // This function will run on the client when useForm initializes
+  try {
+    const savedLanguage = Cookies.get('tts-language')
+    const savedVoice = Cookies.get('tts-voice')
+
+    const isValidLanguage = languages.some((l) => l.value === savedLanguage)
+    const isValidVoice = allVoices.some((v) => v.value === savedVoice)
+
+    if (isValidLanguage && isValidVoice && savedLanguage && savedVoice) {
+      // Return values from cookies
+      return {
+        text: '',
+        language: savedLanguage,
+        voice: savedVoice,
+      }
+    }
+  } catch (e) {
+    console.log(e)
+    // This might happen on the server, just fall through to defaults
+  }
+
+  // Fallback defaults if cookies are invalid or not found
+  return {
+    text: '',
+    language: 'en-US',
+    voice: 'en-US-AriaNeural',
+  }
+}
+
 export default function TextToSpeech() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      text: '',
-      language: 'en-US',
-      voice: 'en-US-AriaNeural',
-    },
+    defaultValues: getInitialFormValues(),
   })
+
+  const { setValue } = form
+
+  useEffect(() => {
+    const savedLanguage = Cookies.get('tts-language')
+    const savedVoice = Cookies.get('tts-voice')
+
+    const isValidLanguage = languages.some((l) => l.value === savedLanguage)
+    const isValidVoice = allVoices.some((v) => v.value === savedVoice)
+
+    // ✨ We just need to add the variables to the 'if' check ✨
+    // This tells TypeScript they are not undefined inside this block.
+    if (isValidLanguage && isValidVoice && savedLanguage && savedVoice) {
+      setValue('language', savedLanguage, { shouldDirty: false })
+      setValue('voice', savedVoice, { shouldDirty: false })
+    }
+  }, [setValue])
+
+  // useEffect(() => {
+  //   // --- DEBUGGING START ---
+  //   console.log('--- TTS DEBUG: useEffect triggered ---')
+
+  //   const savedLanguage = Cookies.get('tts-language')
+  //   const savedVoice = Cookies.get('tts-voice')
+
+  //   console.log('Read from cookies:')
+  //   console.log('  -> Language:', savedLanguage)
+  //   console.log('  -> Voice:', savedVoice)
+
+  //   const isValidLanguage = languages.some((l) => l.value === savedLanguage)
+  //   const isValidVoice = allVoices.some((v) => v.value === savedVoice)
+
+  //   console.log('Validation checks:')
+  //   console.log('  -> Is Language Valid?', isValidLanguage)
+  //   console.log('  -> Is Voice Valid?', isValidVoice)
+
+  //   if (isValidLanguage && isValidVoice && savedLanguage && savedVoice) {
+  //     console.log('✅ SUCCESS: All checks passed. Calling setValue...')
+  //     setValue('language', savedLanguage, { shouldDirty: false })
+  //     setValue('voice', savedVoice, { shouldDirty: false })
+  //   } else {
+  //     console.log('❌ FAILED: Checks did not pass. Using default form values.')
+  //   }
+  //   console.log('--- TTS DEBUG: useEffect complete ---')
+  //   // --- DEBUGGING END ---
+  // }, [setValue])
 
   const selectedLanguage = form.watch('language')
 
@@ -108,21 +181,6 @@ export default function TextToSpeech() {
   }, [selectedLanguage])
 
   // Reset voice when language changes if current voice is not available
-  const handleLanguageChange = (newLanguage: string) => {
-    form.setValue('language', newLanguage)
-    const currentVoice = form.getValues('voice')
-    const isVoiceAvailable = allVoices.some(
-      (v) => v.value === currentVoice && v.language === newLanguage
-    )
-    if (!isVoiceAvailable && availableVoices.length > 0) {
-      const firstVoiceForLanguage = allVoices.find(
-        (v) => v.language === newLanguage
-      )
-      if (firstVoiceForLanguage) {
-        form.setValue('voice', firstVoiceForLanguage.value)
-      }
-    }
-  }
 
   const onSubmit = async (values: FormValues) => {
     setError('')
@@ -135,6 +193,9 @@ export default function TextToSpeech() {
         setError(result.error || 'Failed to generate speech')
         return
       }
+
+      Cookies.set('tts-language', values.language, { expires: 365 })
+      Cookies.set('tts-voice', values.voice, { expires: 365 })
 
       // Convert base64 to blob and download
       const binaryString = atob(result.audio!)
@@ -161,7 +222,7 @@ export default function TextToSpeech() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-2xl">
         <h1 className="text-3xl font-bold text-gray-800 mb-6">
           Text to Speech Generator
@@ -195,8 +256,18 @@ export default function TextToSpeech() {
                 <FormItem>
                   <FormLabel>Select Language</FormLabel>
                   <Select
-                    onValueChange={handleLanguageChange}
-                    defaultValue={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value) // 1. Update the language field
+                      // 2. Find the first available voice for the new language
+                      const firstVoice = allVoices.find(
+                        (v) => v.language === value
+                      )
+                      // 3. Automatically set the voice field to that first voice
+                      if (firstVoice) {
+                        form.setValue('voice', firstVoice.value)
+                      }
+                    }}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
