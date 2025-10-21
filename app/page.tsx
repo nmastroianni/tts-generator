@@ -1,103 +1,265 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import { useState, useMemo } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
+import { generateSpeech } from './actions'
+import { Button } from '@/components/ui/button'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Loader2 } from 'lucide-react'
+
+const formSchema = z.object({
+  text: z.string().min(1, 'Please enter some text'),
+  language: z.string().min(1, 'Please select a language'),
+  voice: z.string().min(1, 'Please select a voice'),
+})
+
+type FormValues = z.infer<typeof formSchema>
+
+const allVoices = [
+  { value: 'en-US-AriaNeural', label: 'Aria (Female)', language: 'en-US' },
+  { value: 'en-US-AvaNeural', label: 'Ava (Female)', language: 'en-US' },
+  { value: 'en-US-GuyNeural', label: 'Guy (Male)', language: 'en-US' },
+  { value: 'en-US-JennyNeural', label: 'Jenny (Female)', language: 'en-US' },
+  { value: 'en-US-RogerNeural', label: 'Roger (Male)', language: 'en-US' },
+  { value: 'en-GB-SoniaNeural', label: 'Sonia (Female)', language: 'en-GB' },
+  { value: 'en-GB-RyanNeural', label: 'Ryan (Male)', language: 'en-GB' },
+  { value: 'en-GB-LibbyNeural', label: 'Libby (Female)', language: 'en-GB' },
+  {
+    value: 'en-AU-NatashaNeural',
+    label: 'Natasha (Female)',
+    language: 'en-AU',
+  },
+  { value: 'en-AU-WilliamNeural', label: 'William (Male)', language: 'en-AU' },
+  { value: 'es-ES-ElviraNeural', label: 'Elvira (Female)', language: 'es-ES' },
+  { value: 'es-ES-AlvaroNeural', label: 'Alvaro (Male)', language: 'es-ES' },
+  { value: 'es-MX-DaliaNeural', label: 'Dalia (Female)', language: 'es-MX' },
+  { value: 'es-MX-JorgeNeural', label: 'Jorge (Male)', language: 'es-MX' },
+  { value: 'fr-FR-DeniseNeural', label: 'Denise (Female)', language: 'fr-FR' },
+  { value: 'fr-FR-HenriNeural', label: 'Henri (Male)', language: 'fr-FR' },
+  { value: 'de-DE-KatjaNeural', label: 'Katja (Female)', language: 'de-DE' },
+  { value: 'de-DE-ConradNeural', label: 'Conrad (Male)', language: 'de-DE' },
+  { value: 'ja-JP-NanamiNeural', label: 'Nanami (Female)', language: 'ja-JP' },
+  { value: 'ja-JP-KeitaNeural', label: 'Keita (Male)', language: 'ja-JP' },
+  {
+    value: 'zh-CN-XiaoxiaoNeural',
+    label: 'Xiaoxiao (Female)',
+    language: 'zh-CN',
+  },
+  { value: 'zh-CN-YunxiNeural', label: 'Yunxi (Male)', language: 'zh-CN' },
+  { value: 'it-IT-ElsaNeural', label: 'Elsa (Female)', language: 'it-IT' },
+  { value: 'it-IT-DiegoNeural', label: 'Diego (Male)', language: 'it-IT' },
+  {
+    value: 'pt-BR-FranciscaNeural',
+    label: 'Francisca (Female)',
+    language: 'pt-BR',
+  },
+  { value: 'pt-BR-AntonioNeural', label: 'Antonio (Male)', language: 'pt-BR' },
+]
+
+const languages = [
+  { value: 'en-US', label: 'English (US)' },
+  { value: 'en-GB', label: 'English (UK)' },
+  { value: 'en-AU', label: 'English (Australia)' },
+  { value: 'es-ES', label: 'Spanish (Spain)' },
+  { value: 'es-MX', label: 'Spanish (Mexico)' },
+  { value: 'fr-FR', label: 'French' },
+  { value: 'de-DE', label: 'German' },
+  { value: 'ja-JP', label: 'Japanese' },
+  { value: 'zh-CN', label: 'Chinese (Mandarin)' },
+  { value: 'it-IT', label: 'Italian' },
+  { value: 'pt-BR', label: 'Portuguese (Brazil)' },
+]
+
+export default function TextToSpeech() {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      text: '',
+      language: 'en-US',
+      voice: 'en-US-AriaNeural',
+    },
+  })
+
+  const selectedLanguage = form.watch('language')
+
+  const availableVoices = useMemo(() => {
+    return allVoices.filter((voice) => voice.language === selectedLanguage)
+  }, [selectedLanguage])
+
+  // Reset voice when language changes if current voice is not available
+  const handleLanguageChange = (newLanguage: string) => {
+    form.setValue('language', newLanguage)
+    const currentVoice = form.getValues('voice')
+    const isVoiceAvailable = allVoices.some(
+      (v) => v.value === currentVoice && v.language === newLanguage
+    )
+    if (!isVoiceAvailable && availableVoices.length > 0) {
+      const firstVoiceForLanguage = allVoices.find(
+        (v) => v.language === newLanguage
+      )
+      if (firstVoiceForLanguage) {
+        form.setValue('voice', firstVoiceForLanguage.value)
+      }
+    }
+  }
+
+  const onSubmit = async (values: FormValues) => {
+    setError('')
+    setLoading(true)
+
+    try {
+      const result = await generateSpeech(values.text, values.voice)
+
+      if (!result.success) {
+        setError(result.error || 'Failed to generate speech')
+        return
+      }
+
+      // Convert base64 to blob and download
+      const binaryString = atob(result.audio!)
+      const bytes = new Uint8Array(binaryString.length)
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i)
+      }
+      const blob = new Blob([bytes], { type: 'audio/mpeg' })
+
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `speech-${Date.now()}.mp3`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError('An error occurred while generating speech')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-2xl">
+        <h1 className="text-3xl font-bold text-gray-800 mb-6">
+          Text to Speech Generator
+        </h1>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="text"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Enter Text</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Type or paste your text here..."
+                      className="resize-none"
+                      rows={6}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+            <FormField
+              control={form.control}
+              name="language"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Select Language</FormLabel>
+                  <Select
+                    onValueChange={handleLanguageChange}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a language" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {languages.map((language) => (
+                        <SelectItem key={language.value} value={language.value}>
+                          {language.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="voice"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Select Voice</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a voice" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {availableVoices.map((voice) => (
+                        <SelectItem key={voice.value} value={voice.value}>
+                          {voice.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                'Generate Speech'
+              )}
+            </Button>
+          </form>
+        </Form>
+      </div>
     </div>
-  );
+  )
 }
