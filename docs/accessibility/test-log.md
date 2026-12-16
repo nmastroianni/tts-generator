@@ -55,7 +55,7 @@ Run against the production build on `127.0.0.1:3100` (a development server on an
 | Target size | Smallest control is 130×36 CSS px |
 | Text-spacing override (line-height 1.5, letter-spacing 0.12em, word-spacing 0.16em) | No clipped elements |
 | Viewport 640px and 320px | No horizontal overflow |
-| End-to-end generate and download (text "This is a test.") | Valid MP3 downloaded (11,808 bytes). `role="status"` region read "Speech generated. Your MP3 file has been downloaded." |
+| End-to-end generate and download (text "This is a test.") | Recorded before the preview feature. Generation downloaded a valid MP3 (11,808 bytes) automatically. Superseded by the preview results below. |
 | Forced colors and reduced motion | Screenshot captured. **Visual review pending** (M-5) |
 
 ### Contrast measurements (sRGB, against white)
@@ -66,6 +66,24 @@ Run against the production build on `127.0.0.1:3100` (a development server on an
 | Focus ring color | 6.30:1 | 3:1 |
 | Muted/placeholder text | 4.74:1 | 4.5:1 |
 
+### Preview feature (scripted, production build on 127.0.0.1:3100)
+
+Script: [`scripts/preview-e2e.mjs`](scripts/preview-e2e.mjs). Sample text "This is a test." was sent to the Microsoft service.
+
+| Check | Result |
+|---|---|
+| Generating triggers a download | No (0 downloads) |
+| Audio element | `blob:` source, `autoplay` false, paused, 1.97 s duration, labelled "Generated speech preview" |
+| Status region | "Speech generated. Use the preview player to listen, then choose Download MP3." |
+| axe with the preview visible | 0 violations, 0 needs review |
+| 320px reflow with the preview visible | No horizontal overflow |
+| Space on the focused player | Playback starts |
+| Tab from Generate to the Download link | Reachable (7 Tab presses, which includes the browser player's internal controls) |
+| Download MP3 link | Downloaded `speech-<timestamp>.mp3`, 11,808 bytes |
+| Edit the text after generating | Preview section removed, so stale audio cannot be downloaded |
+
+Chrome was used. Safari's player was not automated, hence M-10.
+
 ## Manual tests still to do
 
 Record the tester, date, browser/AT versions, and result for each.
@@ -74,13 +92,14 @@ Record the tester, date, browser/AT versions, and result for each.
 |---|---|---|
 | M-1 | VoiceOver + Safari: navigate by headings and landmarks, then by form controls. Each field announces its label, role, and value. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-2 | VoiceOver: submit empty. The error is announced and focus lands on the text area. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
-| M-3 | VoiceOver: generate speech. "Generating speech" is announced, then "Speech generated. Your MP3 file has been downloaded." | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
+| M-3 | VoiceOver: generate speech. "Generating speech" is announced, then "Speech generated. Use the preview player to listen, then choose Download MP3." | Run by evaluator against the earlier wording ("...has been downloaded"). **Re-test needed** for the current message. |
 | M-4 | VoiceOver: change the language. "Voice set to …" is announced. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-5 | macOS Increase Contrast / Windows High Contrast: all controls and focus remain visible. Review `forced-colors.png` from `browser-checks.mjs`. | |
 | M-6 | VoiceOver: open a dropdown. The options are announced, Escape closes it, and focus returns to the trigger. This resolves ACR criterion 4.1.2. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-7 | Browser zoom to 200% and 400% on a real display. | |
 | M-8 | Voice control (Voice Control on macOS) or switch access: say "click Generate Speech". | |
 | M-9 | Windows with NVDA, if the team uses Windows. | |
+| M-10 | VoiceOver + Safari: after generating, move to the Preview section. The player is announced as "Generated speech preview", play and pause work, the Download MP3 link is reachable and announced as a link, and editing the text removes the preview. | |
 
 ## How to reproduce
 

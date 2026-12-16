@@ -13,7 +13,7 @@ The app runs on your own computer, but it does **not** convert speech on your co
 | Text you type | **Yes**, to Microsoft (`api.msedgeservices.com`, `speech.platform.bing.com`) | Not stored by the app. Held in memory while the request runs. | Until the request finishes. Microsoft's retention is unknown. |
 | Voice you select | Yes, with the text | Cookie `tts-voice` in your browser | 365 days |
 | Language you select | No | Cookie `tts-language` in your browser | 365 days |
-| Generated MP3 | Received from Microsoft | Your Downloads folder, as `speech-<timestamp>.mp3` | Until you delete it |
+| Generated MP3 | Received from Microsoft | Held in your browser's memory so you can preview it. Saved to your Downloads folder, as `speech-<timestamp>.mp3`, **only if you choose Download MP3**. | Memory: until you edit the text, generate again, or close the page. File: until you delete it |
 | Your IP address | Yes, as with any internet request | Not stored by the app | Microsoft's retention is unknown |
 
 The app has no accounts, analytics, advertising, or crash reporting, and it keeps no log of what you type.

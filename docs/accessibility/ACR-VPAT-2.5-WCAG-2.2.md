@@ -8,10 +8,10 @@
 | **Evaluator** | _TODO: name, role, institution_ |
 | **Contact** | _TODO: email_ |
 | **Standard evaluated** | WCAG 2.2, Levels A and AA |
-| **Product description** | A single-page web app run **locally** on the user's computer. The user types text, chooses a language and a voice, and the app downloads an MP3. |
+| **Product description** | A single-page web app run **locally** on the user's computer. The user types text, chooses a language and a voice, and the app generates audio that can be previewed in the page and then downloaded as an MP3. |
 | **Intended users** | Instructional designers using it to produce narration audio |
 
-> This is a self-assessment, not a third-party audit. The "Evaluation methods" section lists what was tested, and [test-log.md](test-log.md) holds the raw results. **VoiceOver (macOS, Safari) testing was performed manually** by the evaluator (see tests M-1, M-2, M-3/M-4 and M-6 in the test log). Testing with NVDA or JAWS, forced-colors review, and zoom checks on a real display are not yet done. Complete the remaining manual tests and fill in the placeholders before submitting this report.
+> This is a self-assessment, not a third-party audit. The "Evaluation methods" section lists what was tested, and [test-log.md](test-log.md) holds the raw results. **VoiceOver (macOS, Safari) testing was performed manually** by the evaluator (see tests M-1, M-2, M-3/M-4 and M-6 in the test log). The audio preview was added after that testing, so M-3 (reworded completion message) and the new M-10 (preview player) still need a VoiceOver pass. Testing with NVDA or JAWS, forced-colors review, and zoom checks on a real display are not yet done. Complete the remaining manual tests and fill in the placeholders before submitting this report.
 
 ## Scope
 
@@ -43,14 +43,18 @@
 | Criterion | Level | Conformance | Remarks |
 |---|---|---|---|
 | 1.1.1 Non-text Content | A | Supports | The only graphic is a decorative spinner icon, which is hidden from assistive technology. |
-| 1.2.1–1.2.5 Time-based media | A/AA | Not Applicable | The UI contains no audio or video. See the scope note about generated MP3 files. |
+| 1.2.1 Audio-only and Video-only (Prerecorded) | A | Supports | The preview player plays audio generated from the text, and that text remains visible in the text area while the preview is shown. It serves as the text alternative. |
+| 1.2.2 Captions (Prerecorded) | A | Not Applicable | No synchronized media. |
+| 1.2.3 Audio Description or Media Alternative (Prerecorded) | A | Not Applicable | No video. |
+| 1.2.4 Captions (Live) | AA | Not Applicable | No live media. |
+| 1.2.5 Audio Description (Prerecorded) | AA | Not Applicable | No video. |
 | 1.3.1 Info and Relationships | A | Supports | Visible labels are associated with controls. Validation messages are linked by `aria-describedby`. The page has `<main>` and one `<h1>`. |
 | 1.3.2 Meaningful Sequence | A | Supports | DOM order matches visual order. |
 | 1.3.3 Sensory Characteristics | A | Supports | Instructions do not rely on shape, color, or position. |
 | 1.3.4 Orientation | AA | Supports | No orientation lock. |
 | 1.3.5 Identify Input Purpose | AA | Not Applicable | There are no fields collecting personal information. |
 | 1.4.1 Use of Color | A | Supports | Errors are shown as text, not only in red. |
-| 1.4.2 Audio Control | A | Not Applicable | Nothing plays automatically. |
+| 1.4.2 Audio Control | A | Supports | Audio never plays automatically. Playback starts only when the user activates the player, which provides pause and volume controls. |
 | 1.4.3 Contrast (Minimum) | AA | Supports | axe reports 0 violations in all page states. Muted text measures 4.74:1. |
 | 1.4.4 Resize Text | AA | Supports | No loss of content or function at a 640px-wide viewport (equivalent to 200% zoom on a 1280px display). |
 | 1.4.5 Images of Text | AA | Supports | No images of text. |
@@ -58,7 +62,7 @@
 | 1.4.11 Non-text Contrast | AA | Supports | Control borders measure 3.95:1 and the focus ring 6.30:1 against the white card. Both were darkened during this evaluation (see known issues, resolved). |
 | 1.4.12 Text Spacing | AA | Supports | No clipped or overlapping text with the spacing overrides applied. |
 | 1.4.13 Content on Hover or Focus | AA | Supports | No hover or focus popups. The dropdown opens on activation and closes with Escape. |
-| 2.1.1 Keyboard | A | Supports | Tab, Enter, Space, and arrow keys operate every control, including the dropdowns. |
+| 2.1.1 Keyboard | A | Supports | Tab, Enter, Space, and arrow keys operate every control, including the dropdowns. | The preview player and the Download MP3 link are also keyboard operable (Space plays and pauses). |
 | 2.1.2 No Keyboard Trap | A | Supports | Tab order leaves the form. Escape closes the dropdown. The dropdown focus behavior is Radix UI's standard pattern. |
 | 2.1.4 Character Key Shortcuts | A | Not Applicable | The app defines no single-key shortcuts. |
 | 2.2.1 Timing Adjustable | A | Supports | No time limits. |
@@ -77,7 +81,7 @@
 | 2.5.3 Label in Name | A | Supports | Visible labels match accessible names. |
 | 2.5.4 Motion Actuation | A | Not Applicable | No motion-activated functions. |
 | 2.5.7 Dragging Movements | AA | Not Applicable | No dragging. |
-| 2.5.8 Target Size (Minimum) | AA | Supports | Smallest control measures 130×36 CSS px (minimum is 24×24). |
+| 2.5.8 Target Size (Minimum) | AA | Supports | Smallest control measures 130×36 CSS px (minimum is 24×24). | The built-in controls of the audio player are drawn by the browser and are exempt as a user-agent control. |
 | 3.1.1 Language of Page | A | Supports | `<html lang="en">`. |
 | 3.1.2 Language of Parts | AA | Supports | UI text is English. Voice labels are person names. |
 | 3.2.1 On Focus | A | Supports | Focus triggers no context change. |
@@ -92,7 +96,7 @@
 | 3.3.7 Redundant Entry | A | Supports | No information is entered twice. |
 | 3.3.8 Accessible Authentication (Minimum) | AA | Not Applicable | No authentication. |
 | 4.1.2 Name, Role, Value | A | Supports | All controls have names, roles, and values. axe reports `aria-hidden-focus` (and dependent landmark/heading findings) only while a dropdown menu is open. This is the standard Radix UI behavior of hiding the page behind an open menu. VoiceOver testing confirmed the dropdowns can be navigated and operated (open, choose, Escape closes, focus returns). NVDA/JAWS not yet tested. |
-| 4.1.3 Status Messages | AA | Supports | Progress and completion are announced through a `role="status"` region. Errors use `role="alert"`. Confirmed with VoiceOver (tests M-3 and M-4). |
+| 4.1.3 Status Messages | AA | Supports | Progress, completion, limit warnings, and voice changes are announced through a `role="status"` region. Errors use `role="alert"`. VoiceOver confirmed the original announcements (M-4 and M-3 as first run). The completion message was reworded for the preview flow and needs a VoiceOver re-test (M-3, M-10). |
 
 _WCAG 2.2 removed 4.1.1 Parsing._
 
@@ -100,10 +104,10 @@ _WCAG 2.2 removed 4.1.1 Parsing._
 
 | Conformance | Count |
 |---|---|
-| Supports | 39 |
+| Supports | 41 |
 | Partially Supports | 0 |
 | Does Not Support | 0 |
-| Not Applicable | 16 (counting 1.2.1–1.2.5 as five criteria) |
+| Not Applicable | 14 |
 | **Total** | 55 (all WCAG 2.2 A and AA criteria) |
 
 ## Legal disclaimer

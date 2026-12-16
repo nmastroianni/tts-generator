@@ -22,7 +22,7 @@ For development: `bun run dev`.
 
 1. Type or paste text (up to 5,000 characters).
 2. Choose a language and a voice.
-3. Select **Generate Speech**. An MP3 downloads to your Downloads folder.
+3. Select **Generate Speech**. A preview player appears. Listen to it, then select **Download MP3** to save the file. Nothing is saved until you do.
 
 Your language and voice choices are remembered in a browser cookie.
 

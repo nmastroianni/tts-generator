@@ -41,7 +41,7 @@ flowchart LR
     S -- "2. text + voice (TLS WebSocket)" --> M[(Microsoft Edge TTS service<br/>speech.platform.bing.com<br/>api.msedgeservices.com)]
     M -- "3. MP3 audio" --> S
     S -- "4. MP3 as base64" --> U
-    U -- "5. file download" --> D[Designer's Downloads folder]
+    U -- "5. user previews, then chooses Download MP3" --> D[Designer's Downloads folder]
 ```
 
 **Trust boundaries:** (a) the browser and the local server share a machine but not a process, (b) the local machine and the internet, (c) the network around the machine, if the server listens beyond localhost.
@@ -51,7 +51,7 @@ flowchart LR
 | Asset | Sensitivity | Where it lives |
 |---|---|---|
 | Text typed by the designer | Depends on content. Could be unpublished course material, or student information if misused. | Browser memory, the local server's memory during the request, and Microsoft's service during synthesis |
-| Generated MP3 | Same as the text | Browser memory, then the Downloads folder |
+| Generated MP3 | Same as the text | Browser memory (preview), then the Downloads folder if the user chooses to download |
 | Language and voice preference | Not sensitive | Browser cookies |
 | Source code | Low | Repository |
 
@@ -65,7 +65,7 @@ flowchart LR
 - The app has no analytics, telemetry, error-reporting service, or third-party scripts. The page loads no remote assets at runtime (fonts are downloaded at build time and self-hosted).
 - `console.error` logs the error object on a synthesis failure. It does not log the input text.
 
-**Observed network behavior (2026-12-16).** The production build was started with `bun run start` and used to generate and download an MP3 from the sample text "This is a test." While the request ran, the server process's established connections were sampled with `lsof`. Exactly one non-local connection appeared: TLS (port 443) to `23.207.10.101`, which `api.msedgeservices.com` resolves to (an Akamai-hosted address). The result was a valid MP3 file (11,808 bytes). The server listened on `127.0.0.1:3000` only. This was a sampled observation of one request, not a full packet capture.
+**Observed network behavior (2026-12-16).** The production build was started with `bun run start` and used to generate an MP3 from the sample text "This is a test." While the request ran, the server process's established connections were sampled with `lsof`. Exactly one non-local connection appeared: TLS (port 443) to `23.207.10.101`, which `api.msedgeservices.com` resolves to (an Akamai-hosted address). The result was a valid MP3 file (11,808 bytes). The server listened on `127.0.0.1:3000` only. This was a sampled observation of one request, not a full packet capture.
 
 **What this means:** Microsoft receives every string the designer submits, along with the designer's IP address. Microsoft's retention of it is not under your institution's control, because no agreement covers this endpoint.
 
