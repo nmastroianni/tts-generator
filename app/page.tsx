@@ -17,13 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Download, Loader2 } from 'lucide-react'
 import { MAX_TEXT_LENGTH, allVoices, languages } from '@/lib/tts-options'
@@ -241,35 +235,31 @@ export default function TextToSpeech() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Select Language</FormLabel>
-                  <Select
-                    onValueChange={(value) => {
-                      field.onChange(value) // 1. Update the language field
-                      // 2. Find the first available voice for the new language
-                      const firstVoice = allVoices.find(
-                        (v) => v.language === value
-                      )
-                      // 3. Automatically set the voice field to that first voice
-                      if (firstVoice) {
-                        form.setValue('voice', firstVoice.value)
-                        // The voice changes automatically; announce it to screen readers
-                        setStatus(`Voice set to ${firstVoice.label}.`)
-                      }
-                    }}
-                    value={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a language" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
+                  <FormControl>
+                    <NativeSelect
+                      {...field}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        field.onChange(value) // 1. Update the language field
+                        // 2. Find the first available voice for the new language
+                        const firstVoice = allVoices.find(
+                          (v) => v.language === value
+                        )
+                        // 3. Automatically set the voice field to that first voice
+                        if (firstVoice) {
+                          form.setValue('voice', firstVoice.value)
+                          // The voice changes automatically; announce it to screen readers
+                          setStatus(`Voice set to ${firstVoice.label}.`)
+                        }
+                      }}
+                    >
                       {languages.map((language) => (
-                        <SelectItem key={language.value} value={language.value}>
+                        <option key={language.value} value={language.value}>
                           {language.label}
-                        </SelectItem>
+                        </option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </NativeSelect>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -281,20 +271,15 @@ export default function TextToSpeech() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Select Voice</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a voice" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
+                  <FormControl>
+                    <NativeSelect {...field}>
                       {availableVoices.map((voice) => (
-                        <SelectItem key={voice.value} value={voice.value}>
+                        <option key={voice.value} value={voice.value}>
                           {voice.label}
-                        </SelectItem>
+                        </option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </NativeSelect>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

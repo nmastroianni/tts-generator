@@ -35,13 +35,6 @@ await scan('desktop-error-state', { width: 1280, height: 800 }, {
     await p.waitForSelector('[data-slot="form-message"]')
   },
 })
-await scan('desktop-select-open', { width: 1280, height: 800 }, {
-  after: async (p) => {
-    await p.getByRole('combobox').first().click()
-    await p.waitForSelector('[role="listbox"]')
-    await p.waitForTimeout(800) // let the open animation finish before measuring contrast
-  },
-})
 await browser.close()
 writeFileSync(out, JSON.stringify({ axeVersion: '4.14.1', url, results }, null, 2))
 for (const [k, v] of Object.entries(results)) {
