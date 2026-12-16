@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2 } from 'lucide-react'
+import { Download, Loader2 } from 'lucide-react'
 import { MAX_TEXT_LENGTH, allVoices, languages } from '@/lib/tts-options'
 
 const formSchema = z.object({
@@ -76,6 +76,13 @@ export default function TextToSpeech() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
+  // Generated audio held in memory for preview. `key` records which text and
+  // voice produced it, so a stale preview is never shown after they change.
+  const [audio, setAudio] = useState<{
+    url: string
+    filename: string
+    key: string
+  } | null>(null)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -100,6 +107,16 @@ export default function TextToSpeech() {
   }, [setValue])
 
   const selectedLanguage = form.watch('language')
+
+  const currentKey = `${form.watch('voice')}\u0000${form.watch('text')}`
+  const preview = audio && audio.key === currentKey ? audio : null
+
+  // Release the in-memory audio when it is replaced or the page unmounts.
+  useEffect(() => {
+    if (!audio) return
+    const url = audio.url
+    return () => URL.revokeObjectURL(url)
+  }, [audio])
 
   // Announce only when the text crosses a threshold, never per keystroke.
   const textLength = (form.watch('text') ?? '').length
@@ -145,7 +162,8 @@ export default function TextToSpeech() {
       Cookies.set('tts-language', values.language, { expires: 365 })
       Cookies.set('tts-voice', values.voice, { expires: 365 })
 
-      // Convert base64 to blob and download
+      // Convert base64 to a blob for in-page preview. Nothing is downloaded
+      // until the user chooses "Download MP3".
       const binaryString = atob(result.audio!)
       const bytes = new Uint8Array(binaryString.length)
       for (let i = 0; i < binaryString.length; i++) {
@@ -153,15 +171,14 @@ export default function TextToSpeech() {
       }
       const blob = new Blob([bytes], { type: 'audio/mpeg' })
 
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `speech-${Date.now()}.mp3`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      setStatus('Speech generated. Your MP3 file has been downloaded.')
+      setAudio({
+        url: URL.createObjectURL(blob),
+        filename: `speech-${Date.now()}.mp3`,
+        key: `${values.voice}\u0000${values.text}`,
+      })
+      setStatus(
+        'Speech generated. Use the preview player to listen, then choose Download MP3.'
+      )
     } catch (err) {
       setStatus('')
       setError('An error occurred while generating speech')
@@ -299,6 +316,37 @@ export default function TextToSpeech() {
                 'Generate Speech'
               )}
             </Button>
+
+            {preview && (
+              <section
+                aria-labelledby="preview-heading"
+                className="space-y-3 rounded-lg border p-4"
+              >
+                <h2
+                  id="preview-heading"
+                  className="text-base font-semibold text-gray-800"
+                >
+                  Preview
+                </h2>
+                {/* No autoplay: the user starts playback. */}
+                <audio
+                  controls
+                  src={preview.url}
+                  aria-label="Generated speech preview"
+                  className="w-full"
+                />
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full border-input"
+                >
+                  <a href={preview.url} download={preview.filename}>
+                    <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                    Download MP3
+                  </a>
+                </Button>
+              </section>
+            )}
 
             {/* Polite live region: announces progress/completion to screen readers */}
             <p role="status" className="sr-only">
