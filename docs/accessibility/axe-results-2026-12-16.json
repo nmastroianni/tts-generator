@@ -1,0 +1,68 @@
+{
+  "axeVersion": "4.14.1",
+  "url": "http://127.0.0.1:3000/",
+  "results": {
+    "desktop-1280": {
+      "violations": [],
+      "incomplete": [],
+      "passes": 33
+    },
+    "reflow-320": {
+      "violations": [],
+      "incomplete": [],
+      "passes": 33
+    },
+    "desktop-error-state": {
+      "violations": [],
+      "incomplete": [],
+      "passes": 33
+    },
+    "desktop-select-open": {
+      "violations": [
+        {
+          "id": "aria-hidden-focus",
+          "impact": "serious",
+          "help": "ARIA hidden element must not be focusable or contain focusable elements",
+          "nodes": [
+            "main"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "nodes": [
+            "html"
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "help": "Page should contain a level-one heading",
+          "nodes": [
+            "html"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "nodes": [
+            ".p-1"
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-hidden-focus",
+          "help": "ARIA hidden element must not be focusable or contain focusable elements",
+          "nodes": [
+            "span[data-radix-focus-guard=\"\"][data-aria-hidden=\"true\"][aria-hidden=\"true\"]:nth-child(1)",
+            "span[data-radix-focus-guard=\"\"][data-aria-hidden=\"true\"][aria-hidden=\"true\"]:nth-child(14)"
+          ]
+        }
+      ],
+      "passes": 27
+    }
+  }
+}

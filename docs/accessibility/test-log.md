@@ -1,0 +1,90 @@
+# Accessibility Test Log
+
+Evidence supporting the [ACR](ACR-VPAT-2.5-WCAG-2.2.md). Dates are 2026-12-16 unless stated.
+
+## Environment
+
+| Item | Value |
+|---|---|
+| App build | Production (`bun run build`, then `next start -H 127.0.0.1`) |
+| Browser | Google Chrome (headless), macOS |
+| Automation | Playwright Core 1.66.0, axe-core 4.14.1 |
+| axe rule sets | `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice` |
+| Scripts | [`scripts/run-axe.mjs`](scripts/run-axe.mjs), [`scripts/browser-checks.mjs`](scripts/browser-checks.mjs) |
+| Raw output | [`axe-results-2026-12-16.json`](axe-results-2026-12-16.json) |
+
+## Automated results (axe)
+
+| State | Violations | Needs review | Passes |
+|---|---|---|---|
+| Desktop 1280×800 | 0 | 0 | 33 |
+| Reflow 320×640 | 0 | 0 | 33 |
+| Validation-error state | 0 | 0 | 33 |
+| Dropdown open | 4 | 1 | 27 |
+
+The four findings with the dropdown open are `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one`, and `region`. They occur because Radix UI Select marks the rest of the page `aria-hidden` while its menu is open, so the landmarks and heading are temporarily hidden. The default-state scans show `<main>` and `<h1>` are present. This needs screen-reader confirmation (item M-6 below).
+
+### Findings fixed during this evaluation
+
+| Finding | Source | Fix |
+|---|---|---|
+| Page title "Create Next App" | Code review | Set in `app/layout.tsx` |
+| No `<main>` landmark | Code review, axe | `<main>` in `app/page.tsx` |
+| No status announcement while generating or on completion | Code review | `role="status"` live region |
+| Voice changes silently when the language changes | Code review | Announced in the status region |
+| `aria-describedby` pointed at a non-existent element (axe "needs review") | axe | `components/ui/form.tsx` references only the error message |
+| Control borders about 1.3:1 against white (WCAG 1.4.11) | Computed contrast | `--input` darkened in `app/globals.css` |
+| Focus ring about 1.7:1, light gray at 50% opacity | Computed contrast | `--ring` set to a blue |
+
+A contrast flag on a dropdown item during the first scan disappeared when the scan waited for the open animation to finish. It was a mid-animation measurement, not a defect.
+
+## Scripted browser checks
+
+| Check | Result |
+|---|---|
+| Tab order | Text, language, voice, Generate button, then leaves the page |
+| Focus indicator | Visible on every control (3px ring plus border color) |
+| Empty submit | Focus moves to the text area. `aria-invalid="true"`, message linked by `aria-describedby` |
+| 5,001 characters | "Text must be 5000 characters or fewer" |
+| Keyboard dropdown | Enter opens, ArrowDown moves, Enter selects. Language and voice both update, and focus returns to the trigger |
+| Target size | Smallest control is 130×36 CSS px |
+| Text-spacing override (line-height 1.5, letter-spacing 0.12em, word-spacing 0.16em) | No clipped elements |
+| Viewport 640px and 320px | No horizontal overflow |
+| End-to-end generate and download (text "This is a test.") | Valid MP3 downloaded (11,808 bytes). `role="status"` region read "Speech generated. Your MP3 file has been downloaded." |
+| Forced colors and reduced motion | Screenshot captured. **Visual review pending** (M-5) |
+
+### Contrast measurements (sRGB, against white)
+
+| Item | Ratio | Required |
+|---|---|---|
+| Control border | 3.95:1 | 3:1 |
+| Focus ring color | 6.30:1 | 3:1 |
+| Muted/placeholder text | 4.74:1 | 4.5:1 |
+
+## Manual tests still to do
+
+Record the tester, date, browser/AT versions, and result for each.
+
+| # | Test | Result |
+|---|---|---|
+| M-1 | VoiceOver + Safari: navigate by headings and landmarks, then by form controls. Each field announces its label, role, and value. | |
+| M-2 | VoiceOver: submit empty. The error is announced and focus lands on the text area. | |
+| M-3 | VoiceOver: generate speech. "Generating speech" is announced, then "Speech generated. Your MP3 file has been downloaded." | |
+| M-4 | VoiceOver: change the language. "Voice set to …" is announced. | |
+| M-5 | macOS Increase Contrast / Windows High Contrast: all controls and focus remain visible. Review `forced-colors.png` from `browser-checks.mjs`. | |
+| M-6 | VoiceOver: open a dropdown. The options are announced, Escape closes it, and focus returns to the trigger. This resolves ACR criterion 4.1.2. | |
+| M-7 | Browser zoom to 200% and 400% on a real display. | |
+| M-8 | Voice control (Voice Control on macOS) or switch access: say "click Generate Speech". | |
+| M-9 | Windows with NVDA, if the team uses Windows. | |
+
+## How to reproduce
+
+```bash
+bun run build && bun run start -- -H 127.0.0.1 -p 3100 &
+mkdir /tmp/a11y-tools && cd /tmp/a11y-tools && npm init -y && npm install playwright-core axe-core
+cp <repo>/docs/accessibility/scripts/*.mjs .
+node run-axe.mjs http://127.0.0.1:3100/ axe-results.json
+node browser-checks.mjs
+```
+
+The scripts use your installed Google Chrome. Review pinned versions before installing in an environment with software-approval rules.
