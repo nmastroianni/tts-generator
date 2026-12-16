@@ -41,7 +41,7 @@ flowchart LR
     S -- "2. text + voice (TLS WebSocket)" --> M[(Microsoft Edge TTS service<br/>speech.platform.bing.com<br/>api.msedgeservices.com)]
     M -- "3. MP3 audio" --> S
     S -- "4. MP3 as base64" --> U
-    U -- "5. file download" --> D[Designer's Downloads folder]
+    U -- "5. user previews, then chooses Download MP3" --> D[Designer's Downloads folder]
 ```
 
 **Trust boundaries:** (a) the browser and the local server share a machine but not a process, (b) the local machine and the internet, (c) the network around the machine, if the server listens beyond localhost.
@@ -51,7 +51,7 @@ flowchart LR
 | Asset | Sensitivity | Where it lives |
 |---|---|---|
 | Text typed by the designer | Depends on content. Could be unpublished course material, or student information if misused. | Browser memory, the local server's memory during the request, and Microsoft's service during synthesis |
-| Generated MP3 | Same as the text | Browser memory, then the Downloads folder |
+| Generated MP3 | Same as the text | Browser memory (preview), then the Downloads folder if the user chooses to download |
 | Language and voice preference | Not sensitive | Browser cookies |
 | Source code | Low | Repository |
 
@@ -65,7 +65,7 @@ flowchart LR
 - The app has no analytics, telemetry, error-reporting service, or third-party scripts. The page loads no remote assets at runtime (fonts are downloaded at build time and self-hosted).
 - `console.error` logs the error object on a synthesis failure. It does not log the input text.
 
-**Observed network behavior (2026-12-16).** The production build was started with `bun run start` and used to generate and download an MP3 from the sample text "This is a test." While the request ran, the server process's established connections were sampled with `lsof`. Exactly one non-local connection appeared: TLS (port 443) to `23.207.10.101`, which `api.msedgeservices.com` resolves to (an Akamai-hosted address). The result was a valid MP3 file (11,808 bytes). The server listened on `127.0.0.1:3000` only. This was a sampled observation of one request, not a full packet capture.
+**Observed network behavior (2026-12-16).** The production build was started with `bun run start` and used to generate an MP3 from the sample text "This is a test." While the request ran, the server process's established connections were sampled with `lsof`. Exactly one non-local connection appeared: TLS (port 443) to `23.207.10.101`, which `api.msedgeservices.com` resolves to (an Akamai-hosted address). The result was a valid MP3 file (11,808 bytes). The server listened on `127.0.0.1:3000` only. This was a sampled observation of one request, not a full packet capture.
 
 **What this means:** Microsoft receives every string the designer submits, along with the designer's IP address. Microsoft's retention of it is not under your institution's control, because no agreement covers this endpoint.
 
@@ -85,7 +85,7 @@ Assumes the intended deployment: one user, localhost only.
 | T3 | Other devices on the network call the app | Spoofing, elevation | Medium if started with defaults | Low–Medium (they can use the user's connection to Microsoft and consume memory) | Hardening guide: start with `-H 127.0.0.1`. | Low if followed |
 | T4 | A web page the designer visits calls the local server | CSRF | Low | Low | Next.js checks `Origin` against `Host` for server actions. `X-Frame-Options: DENY`. | Low |
 | T5 | Oversized or malformed input exhausts memory | Denial of service | Low | Low | Server-side limit of 5,000 characters. Voice checked against an allowlist. Non-string input rejected. | Low |
-| T6 | Malicious or compromised dependency | Tampering | Low | High | `bun audit` is clean (501 packages). Lockfile committed. See dependency audit. | Low–Medium, depends on update practice |
+| T6 | Malicious or compromised dependency | Tampering | Low | High | `bun audit` is clean (467 packages). Lockfile committed. See dependency audit. | Low–Medium, depends on update practice |
 | T7 | Secrets leaked from the repository | Information disclosure | Low | High | No secrets in source or git history. A stale, untracked `.env.local` exists on the developer machine. | Low once that file is deleted before distribution |
 | T8 | Cross-site scripting | Tampering | Low | Low | React escapes output. The app renders no user HTML and does not use `dangerouslySetInnerHTML`. | Low |
 | T9 | Cookie tampering | Tampering | Low | Negligible | Cookie values are checked against the known list before use. | Negligible |
@@ -110,7 +110,7 @@ Assumes the intended deployment: one user, localhost only.
 |---|---|---|
 | `@andresaya/edge-tts` | **GPL-3.0-only** | Copyleft. Distributing software that includes it generally means distributing under GPL-3.0-compatible terms, with source. Your counsel or open-source office should decide whether distributing this repo inside the institution counts as distribution. |
 | `@img/sharp-libvips-darwin-arm64` | LGPL-3.0-or-later | Optional native library used by Next.js image optimization. The app does not use `next/image`. |
-| All others (72 of 74 runtime packages) | MIT, Apache-2.0, ISC, BSD, 0BSD, CC-BY-4.0 | Permissive |
+| All others (37 of 39 runtime packages) | MIT, Apache-2.0, ISC, BSD-3-Clause, CC-BY-4.0 | Permissive |
 
 The project itself has no license file. Add one that matches the decision above.
 

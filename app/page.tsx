@@ -10,21 +10,16 @@ import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2 } from 'lucide-react'
+import { Download, Loader2 } from 'lucide-react'
 import { MAX_TEXT_LENGTH, allVoices, languages } from '@/lib/tts-options'
 
 const formSchema = z.object({
@@ -33,7 +28,7 @@ const formSchema = z.object({
     .min(1, 'Please enter some text')
     .max(
       MAX_TEXT_LENGTH,
-      `Text must be ${MAX_TEXT_LENGTH} characters or fewer`
+      `Text must be ${MAX_TEXT_LENGTH.toLocaleString('en-US')} characters or fewer`
     ),
   language: z.string().min(1, 'Please select a language'),
   voice: z.string().min(1, 'Please select a voice'),
@@ -75,6 +70,13 @@ export default function TextToSpeech() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
+  // Generated audio held in memory for preview. `key` records which text and
+  // voice produced it, so a stale preview is never shown after they change.
+  const [audio, setAudio] = useState<{
+    url: string
+    filename: string
+    key: string
+  } | null>(null)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -100,6 +102,37 @@ export default function TextToSpeech() {
 
   const selectedLanguage = form.watch('language')
 
+  const currentKey = `${form.watch('voice')}\u0000${form.watch('text')}`
+  const preview = audio && audio.key === currentKey ? audio : null
+
+  // Release the in-memory audio when it is replaced or the page unmounts.
+  useEffect(() => {
+    if (!audio) return
+    const url = audio.url
+    return () => URL.revokeObjectURL(url)
+  }, [audio])
+
+  // Announce only when the text crosses a threshold, never per keystroke.
+  const textLength = (form.watch('text') ?? '').length
+  const lengthBand =
+    textLength > MAX_TEXT_LENGTH
+      ? 'over'
+      : textLength >= MAX_TEXT_LENGTH * 0.9
+        ? 'near'
+        : 'ok'
+
+  useEffect(() => {
+    if (lengthBand === 'over') {
+      setStatus(
+        `Text is over the ${MAX_TEXT_LENGTH.toLocaleString('en-US')} character limit. Shorten it to continue.`
+      )
+    } else if (lengthBand === 'near') {
+      setStatus(
+        `You are close to the ${MAX_TEXT_LENGTH.toLocaleString('en-US')} character limit.`
+      )
+    }
+  }, [lengthBand])
+
   const availableVoices = useMemo(() => {
     return allVoices.filter((voice) => voice.language === selectedLanguage)
   }, [selectedLanguage])
@@ -123,7 +156,8 @@ export default function TextToSpeech() {
       Cookies.set('tts-language', values.language, { expires: 365 })
       Cookies.set('tts-voice', values.voice, { expires: 365 })
 
-      // Convert base64 to blob and download
+      // Convert base64 to a blob for in-page preview. Nothing is downloaded
+      // until the user chooses "Download MP3".
       const binaryString = atob(result.audio!)
       const bytes = new Uint8Array(binaryString.length)
       for (let i = 0; i < binaryString.length; i++) {
@@ -131,15 +165,14 @@ export default function TextToSpeech() {
       }
       const blob = new Blob([bytes], { type: 'audio/mpeg' })
 
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `speech-${Date.now()}.mp3`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      setStatus('Speech generated. Your MP3 file has been downloaded.')
+      setAudio({
+        url: URL.createObjectURL(blob),
+        filename: `speech-${Date.now()}.mp3`,
+        key: `${values.voice}\u0000${values.text}`,
+      })
+      setStatus(
+        'Speech generated. Use the preview player to listen, then choose Download MP3.'
+      )
     } catch (err) {
       setStatus('')
       setError('An error occurred while generating speech')
@@ -162,7 +195,7 @@ export default function TextToSpeech() {
               control={form.control}
               name="text"
               render={({ field }) => (
-                <FormItem>
+                <FormItem hasDescription>
                   <FormLabel>Enter Text</FormLabel>
                   <FormControl>
                     <Textarea
@@ -172,6 +205,25 @@ export default function TextToSpeech() {
                       {...field}
                     />
                   </FormControl>
+                  <div className="flex justify-between gap-4">
+                    <FormDescription>
+                      Up to {MAX_TEXT_LENGTH.toLocaleString('en-US')} characters.
+                    </FormDescription>
+                    {/* Visual count only: hidden from screen readers so it is
+                        not announced on every keystroke. Threshold changes are
+                        announced through the status region instead. */}
+                    <span
+                      aria-hidden="true"
+                      className={`text-sm tabular-nums ${
+                        textLength > MAX_TEXT_LENGTH
+                          ? 'text-destructive'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      {textLength.toLocaleString('en-US')} /{' '}
+                      {MAX_TEXT_LENGTH.toLocaleString('en-US')}
+                    </span>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -183,35 +235,31 @@ export default function TextToSpeech() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Select Language</FormLabel>
-                  <Select
-                    onValueChange={(value) => {
-                      field.onChange(value) // 1. Update the language field
-                      // 2. Find the first available voice for the new language
-                      const firstVoice = allVoices.find(
-                        (v) => v.language === value
-                      )
-                      // 3. Automatically set the voice field to that first voice
-                      if (firstVoice) {
-                        form.setValue('voice', firstVoice.value)
-                        // The voice changes automatically; announce it to screen readers
-                        setStatus(`Voice set to ${firstVoice.label}.`)
-                      }
-                    }}
-                    value={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a language" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
+                  <FormControl>
+                    <NativeSelect
+                      {...field}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        field.onChange(value) // 1. Update the language field
+                        // 2. Find the first available voice for the new language
+                        const firstVoice = allVoices.find(
+                          (v) => v.language === value
+                        )
+                        // 3. Automatically set the voice field to that first voice
+                        if (firstVoice) {
+                          form.setValue('voice', firstVoice.value)
+                          // The voice changes automatically; announce it to screen readers
+                          setStatus(`Voice set to ${firstVoice.label}.`)
+                        }
+                      }}
+                    >
                       {languages.map((language) => (
-                        <SelectItem key={language.value} value={language.value}>
+                        <option key={language.value} value={language.value}>
                           {language.label}
-                        </SelectItem>
+                        </option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </NativeSelect>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -223,20 +271,15 @@ export default function TextToSpeech() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Select Voice</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a voice" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
+                  <FormControl>
+                    <NativeSelect {...field}>
                       {availableVoices.map((voice) => (
-                        <SelectItem key={voice.value} value={voice.value}>
+                        <option key={voice.value} value={voice.value}>
                           {voice.label}
-                        </SelectItem>
+                        </option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </NativeSelect>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -258,6 +301,37 @@ export default function TextToSpeech() {
                 'Generate Speech'
               )}
             </Button>
+
+            {preview && (
+              <section
+                aria-labelledby="preview-heading"
+                className="space-y-3 rounded-lg border p-4"
+              >
+                <h2
+                  id="preview-heading"
+                  className="text-base font-semibold text-gray-800"
+                >
+                  Preview
+                </h2>
+                {/* No autoplay: the user starts playback. */}
+                <audio
+                  controls
+                  src={preview.url}
+                  aria-label="Generated speech preview"
+                  className="w-full"
+                />
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full border-input"
+                >
+                  <a href={preview.url} download={preview.filename}>
+                    <Download aria-hidden="true" className="mr-2 h-4 w-4" />
+                    Download MP3
+                  </a>
+                </Button>
+              </section>
+            )}
 
             {/* Polite live region: announces progress/completion to screen readers */}
             <p role="status" className="sr-only">

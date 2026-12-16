@@ -4,15 +4,16 @@
 
 | ID | Issue | WCAG | Severity | Plan |
 |---|---|---|---|---|
-| A-1 | The 5,000-character limit is stated only after it is exceeded. | 3.3.2 | Low | Add a visible hint under the text area (a `FormDescription`) and include its id in `aria-describedby`. `components/ui/form.tsx` currently references only the error message, so the control needs to reference the description too. |
-| A-2 | While the language or voice dropdown is open, Radix UI hides the page from assistive technology (`aria-hidden`). axe reports this as `aria-hidden-focus`. | 4.1.2 | Low, probably expected | Confirm with VoiceOver (test M-6). If it misbehaves, replace the Radix `Select` with a native `<select>`, which has the best assistive-technology support. |
-| A-3 | Screen-reader and forced-colors testing is not yet done. | Several | Process | Complete manual tests M-1 to M-9 in the [test log](test-log.md) and update the ACR. |
-| A-4 | No audio preview. Designers must download and open the MP3 to hear it. A blind designer can still do this, but a preview with controls would be easier for everyone. | None (usability) | Low | Add an `<audio controls>` element that plays the generated blob before download. |
+| A-2 | Voice Control re-test in Safari and Edge after the dropdowns were replaced by native selects (M-8 round 2). The text area ("Click Enter Text") also failed in Safari in round 1 and has not changed. If it still fails in Safari, record it and consider adding an `aria-label` or visible-text match. | 2.5.3 (usability) | Medium until re-tested | Run M-8 round 2 and record the result. |
+| A-3 | Remaining manual tests: VoiceOver re-test of the native dropdowns, the new completion message, and the preview player (M-1, M-3, M-6, M-10), forced-colors / increased contrast (M-5), zoom on a real display (M-7), voice control (M-8), NVDA (M-9). The VoiceOver tester, date, and versions are still placeholders in the test log. | Several | Process | Complete the tests and update the [test log](test-log.md) and the ACR. |
 | A-5 | Dark-mode CSS variables remain from the template. The page is hard-coded white, so they are unused, but the darkened tokens in `:root` were not mirrored for `.dark`. | 1.4.11 | Low | Either delete the dark theme block or mirror the contrast changes. |
 
-## Resolved in this evaluation
+## Resolved
 
-See "Findings fixed during this evaluation" in the [test log](test-log.md).
+- **A-1** (3.3.2): the character limit is now shown under the text area with a live count and threshold announcements.
+- **A-4** (usability): generated audio can now be previewed in the page before downloading. Generating no longer downloads anything.
+- **Dropdowns:** custom Radix UI menus replaced by native `<select>` elements with spoken-form labels ("English, United Kingdom", "Aria, female"). This removed the page-hiding behavior, the Safari Voice Control failure, the missing dismiss command, and the hard-to-speak parenthesized labels. It also removed 35 runtime packages.
+- See "Findings fixed during this evaluation" in the [test log](test-log.md).
 
 ## Guidance for designers using the output
 
@@ -25,4 +26,4 @@ The app's UI conformance does not make the audio accessible by itself:
 
 ## Review cadence
 
-Re-run the automated scans and the keyboard checks whenever `app/page.tsx`, `components/ui/*`, `app/globals.css`, or the Next.js or Radix UI versions change. Re-issue the ACR at least yearly.
+Re-run the automated scans and the keyboard checks whenever `app/page.tsx`, `components/ui/*`, `app/globals.css`, or the Next.js version changes. Re-issue the ACR at least yearly.

@@ -53,10 +53,11 @@ const useFormField = () => {
     throw new Error("useFormField should be used within <FormField>")
   }
 
-  const { id } = itemContext
+  const { id, hasDescription } = itemContext
 
   return {
     id,
+    hasDescription,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
@@ -67,17 +68,25 @@ const useFormField = () => {
 
 type FormItemContextValue = {
   id: string
+  hasDescription: boolean
 }
 
 const FormItemContext = React.createContext<FormItemContextValue>(
   {} as FormItemContextValue
 )
 
-function FormItem({ className, ...props }: React.ComponentProps<"div">) {
+// Pass `hasDescription` when the item renders a <FormDescription>, so the
+// control's aria-describedby references it. Defaults to false so the control
+// never points at an element that does not exist.
+function FormItem({
+  className,
+  hasDescription = false,
+  ...props
+}: React.ComponentProps<"div"> & { hasDescription?: boolean }) {
   const id = React.useId()
 
   return (
-    <FormItemContext.Provider value={{ id }}>
+    <FormItemContext.Provider value={{ id, hasDescription }}>
       <div
         data-slot="form-item"
         className={cn("grid gap-2", className)}
@@ -105,15 +114,19 @@ function FormLabel({
 }
 
 function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
-  const { error, formItemId, formMessageId } = useFormField()
+  const { error, formItemId, formDescriptionId, formMessageId, hasDescription } =
+    useFormField()
+  // Only reference elements that exist: a dangling id is an invalid ARIA reference.
+  const describedBy =
+    [hasDescription && formDescriptionId, error && formMessageId]
+      .filter(Boolean)
+      .join(" ") || undefined
 
   return (
     <Slot
       data-slot="form-control"
       id={formItemId}
-      // Only reference elements that exist: this app renders no
-      // FormDescription, and a dangling id is an invalid ARIA reference.
-      aria-describedby={error ? formMessageId : undefined}
+      aria-describedby={describedBy}
       aria-invalid={!!error}
       {...props}
     />

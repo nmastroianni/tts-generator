@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 const b = await chromium.launch({ channel:'chrome', headless:true })
-const url='http://127.0.0.1:3100/'
+const url = process.argv[2] ?? 'http://127.0.0.1:3000/'
 const ctx = await b.newContext({viewport:{width:1280,height:800}})
 const p = await ctx.newPage()
 await p.goto(url,{waitUntil:'networkidle'})
@@ -28,19 +28,20 @@ await p.getByRole('button',{name:'Generate Speech'}).click()
 await p.waitForTimeout(300)
 console.log('--- OVER LIMIT', await p.locator('[data-slot="form-message"]').first().textContent())
 
-// 4. Select via keyboard
+// 4. Native select via keyboard: type-ahead picks an option without opening the list
 await p.goto(url,{waitUntil:'networkidle'})
-await p.getByRole('combobox').first().focus()
-await p.keyboard.press('Enter'); await p.waitForSelector('[role="listbox"]')
-await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter')
-console.log('--- KEYBOARD SELECT language ->', await p.getByRole('combobox').first().textContent(), '| voice ->', await p.getByRole('combobox').nth(1).textContent())
+const lang = p.getByRole('combobox',{name:'Select Language'})
+await lang.focus()
+await p.keyboard.type('French')
+console.log('--- KEYBOARD SELECT language ->', await lang.evaluate(e=>e.options[e.selectedIndex].text), '| voice ->', await p.getByRole('combobox',{name:'Select Voice'}).evaluate(e=>e.options[e.selectedIndex].text), '| status ->', await p.locator('[role=status]').textContent())
+console.log('--- OPTION LABELS with parentheses:', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('option')].map(o=>o.textContent).filter(t=>/[()]/.test(t)))))
 
 // 5. Target sizes (2.5.8 min 24x24)
-console.log('--- TARGET SIZES', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button,[role=combobox],textarea')].map(e=>{const r=e.getBoundingClientRect();return e.tagName+':'+Math.round(r.width)+'x'+Math.round(r.height)}))))
+console.log('--- TARGET SIZES', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button,select,textarea')].map(e=>{const r=e.getBoundingClientRect();return e.tagName+':'+Math.round(r.width)+'x'+Math.round(r.height)}))))
 
 // 6. Text spacing override (1.4.12)
 await p.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}'})
-const clipped = await p.evaluate(()=>[...document.querySelectorAll('label,button,h1,[role=combobox]')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>e.tagName+':'+e.textContent.trim().slice(0,25)))
+const clipped = await p.evaluate(()=>[...document.querySelectorAll('label,button,h1,select')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).map(e=>e.tagName+':'+e.textContent.trim().slice(0,25)))
 console.log('--- TEXT SPACING clipped elements:', JSON.stringify(clipped))
 
 // 7. 200% / 400% zoom equivalents: horizontal scroll?

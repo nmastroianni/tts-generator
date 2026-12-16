@@ -1,37 +1,13 @@
 {
   "generated": "2026-12-16",
   "method": "Read from installed node_modules package.json files, following runtime dependency edges from package.json dependencies",
-  "count": 74,
+  "count": 39,
   "components": [
     {
       "name": "@andresaya/edge-tts",
       "version": "1.9.1",
       "license": "GPL-3.0-only",
       "direct": true
-    },
-    {
-      "name": "@floating-ui/core",
-      "version": "1.8.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@floating-ui/dom",
-      "version": "1.8.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@floating-ui/react-dom",
-      "version": "2.1.9",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@floating-ui/utils",
-      "version": "0.2.12",
-      "license": "MIT",
-      "direct": false
     },
     {
       "name": "@hookform/resolvers",
@@ -82,68 +58,8 @@
       "direct": false
     },
     {
-      "name": "@radix-ui/number",
-      "version": "1.1.3",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/primitive",
-      "version": "1.2.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-arrow",
-      "version": "1.1.17",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-collection",
-      "version": "1.2.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
       "name": "@radix-ui/react-compose-refs",
       "version": "1.1.5",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-context",
-      "version": "1.3.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-direction",
-      "version": "1.2.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-dismissable-layer",
-      "version": "1.2.1",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-focus-guards",
-      "version": "1.2.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-focus-scope",
-      "version": "1.3.1",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-id",
-      "version": "1.1.4",
       "license": "MIT",
       "direct": false
     },
@@ -154,88 +70,16 @@
       "direct": true
     },
     {
-      "name": "@radix-ui/react-popper",
-      "version": "1.4.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-portal",
-      "version": "1.2.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-presence",
-      "version": "1.1.11",
-      "license": "MIT",
-      "direct": false
-    },
-    {
       "name": "@radix-ui/react-primitive",
       "version": "2.2.0",
       "license": "MIT",
       "direct": false
     },
     {
-      "name": "@radix-ui/react-select",
-      "version": "2.4.1",
-      "license": "MIT",
-      "direct": true
-    },
-    {
       "name": "@radix-ui/react-slot",
       "version": "1.5.0",
       "license": "MIT",
       "direct": true
-    },
-    {
-      "name": "@radix-ui/react-use-callback-ref",
-      "version": "1.1.5",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-use-controllable-state",
-      "version": "1.3.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-use-effect-event",
-      "version": "0.0.5",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-use-layout-effect",
-      "version": "1.1.4",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-use-rect",
-      "version": "1.1.4",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-use-size",
-      "version": "1.1.5",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/react-visually-hidden",
-      "version": "1.2.13",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "@radix-ui/rect",
-      "version": "1.1.3",
-      "license": "MIT",
-      "direct": false
     },
     {
       "name": "@standard-schema/utils",
@@ -247,12 +91,6 @@
       "name": "@swc/helpers",
       "version": "0.5.24",
       "license": "Apache-2.0",
-      "direct": false
-    },
-    {
-      "name": "aria-hidden",
-      "version": "1.2.6",
-      "license": "MIT",
       "direct": false
     },
     {
@@ -295,18 +133,6 @@
       "name": "detect-libc",
       "version": "2.1.2",
       "license": "Apache-2.0",
-      "direct": false
-    },
-    {
-      "name": "detect-node-es",
-      "version": "1.1.0",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "get-nonce",
-      "version": "1.0.1",
-      "license": "MIT",
       "direct": false
     },
     {
@@ -364,24 +190,6 @@
       "direct": true
     },
     {
-      "name": "react-remove-scroll",
-      "version": "2.7.2",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "react-remove-scroll-bar",
-      "version": "2.3.8",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "react-style-singleton",
-      "version": "2.2.3",
-      "license": "MIT",
-      "direct": false
-    },
-    {
       "name": "scheduler",
       "version": "0.28.0",
       "license": "MIT",
@@ -416,24 +224,6 @@
       "version": "3.7.3",
       "license": "MIT",
       "direct": true
-    },
-    {
-      "name": "tslib",
-      "version": "2.9.1",
-      "license": "0BSD",
-      "direct": false
-    },
-    {
-      "name": "use-callback-ref",
-      "version": "1.3.3",
-      "license": "MIT",
-      "direct": false
-    },
-    {
-      "name": "use-sidecar",
-      "version": "1.1.3",
-      "license": "MIT",
-      "direct": false
     },
     {
       "name": "ws",
