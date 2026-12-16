@@ -11,7 +11,7 @@
 | **Product description** | A single-page web app run **locally** on the user's computer. The user types text, chooses a language and a voice, and the app downloads an MP3. |
 | **Intended users** | Instructional designers using it to produce narration audio |
 
-> This is a self-assessment, not a third-party audit. The "Evaluation methods" section lists what was tested, and [test-log.md](test-log.md) holds the raw results. **Screen-reader testing has not yet been performed** and is listed as pending wherever a rating depends on it. Complete the manual script in the test log and update this report before submitting it.
+> This is a self-assessment, not a third-party audit. The "Evaluation methods" section lists what was tested, and [test-log.md](test-log.md) holds the raw results. **VoiceOver (macOS, Safari) testing was performed manually** by the evaluator (see tests M-1, M-2, M-3/M-4 and M-6 in the test log). Testing with NVDA or JAWS, forced-colors review, and zoom checks on a real display are not yet done. Complete the remaining manual tests and fill in the placeholders before submitting this report.
 
 ## Scope
 
@@ -28,7 +28,8 @@
 - Scripted browser checks: tab order, focus indicator, keyboard-only operation, target size, text-spacing override, reflow, and forced-colors rendering.
 - Computed contrast measurements for control borders, the focus ring, and muted text.
 - Source review of `app/page.tsx`, `app/layout.tsx`, and `components/ui/*`.
-- **Pending:** VoiceOver (macOS, Safari), and NVDA or JAWS on Windows if available.
+- Manual: VoiceOver (macOS, Safari): form navigation, validation errors, status announcements, and dropdown operation. Tester, date, and versions are recorded in the test log (placeholders to complete).
+- **Pending:** NVDA or JAWS on Windows if available, forced-colors review, zoom on a real display, and voice-control testing.
 
 ## Terms
 
@@ -85,13 +86,13 @@
 | 3.2.4 Consistent Identification | AA | Supports | One page. |
 | 3.2.6 Consistent Help | A | Not Applicable | No help mechanism is provided. |
 | 3.3.1 Error Identification | A | Supports | Field errors appear as text, and focus moves to the invalid field. Server errors appear in a `role="alert"` region. |
-| 3.3.2 Labels or Instructions | A | **Partially Supports** | Every field has a label. The 5,000-character limit is not stated until it is exceeded. See known issues. |
+| 3.3.2 Labels or Instructions | A | Supports | Every field has a visible label. The 5,000-character limit is stated under the text area ("Up to 5,000 characters.") and linked to the field with `aria-describedby`. A visible character count turns to the error color when exceeded. Reaching 90% of the limit and exceeding it are each announced once through the status region. |
 | 3.3.3 Error Suggestion | AA | Supports | Messages say what to correct (for example, the character limit). |
 | 3.3.4 Error Prevention (Legal, Financial, Data) | AA | Not Applicable | No legal, financial, or stored-data transactions. |
 | 3.3.7 Redundant Entry | A | Supports | No information is entered twice. |
 | 3.3.8 Accessible Authentication (Minimum) | AA | Not Applicable | No authentication. |
-| 4.1.2 Name, Role, Value | A | **Partially Supports** | All controls have names and roles. axe reports `aria-hidden-focus` on `<main>` only while a dropdown is open. This is the Radix UI modal pattern (the page is hidden while the menu is open). Confirm with a screen reader before submission. |
-| 4.1.3 Status Messages | AA | Supports | Progress and completion are announced through a `role="status"` region. Errors use `role="alert"`. Screen-reader confirmation pending. |
+| 4.1.2 Name, Role, Value | A | Supports | All controls have names, roles, and values. axe reports `aria-hidden-focus` (and dependent landmark/heading findings) only while a dropdown menu is open. This is the standard Radix UI behavior of hiding the page behind an open menu. VoiceOver testing confirmed the dropdowns can be navigated and operated (open, choose, Escape closes, focus returns). NVDA/JAWS not yet tested. |
+| 4.1.3 Status Messages | AA | Supports | Progress and completion are announced through a `role="status"` region. Errors use `role="alert"`. Confirmed with VoiceOver (tests M-3 and M-4). |
 
 _WCAG 2.2 removed 4.1.1 Parsing._
 
@@ -99,8 +100,8 @@ _WCAG 2.2 removed 4.1.1 Parsing._
 
 | Conformance | Count |
 |---|---|
-| Supports | 37 |
-| Partially Supports | 2 |
+| Supports | 39 |
+| Partially Supports | 0 |
 | Does Not Support | 0 |
 | Not Applicable | 16 (counting 1.2.1–1.2.5 as five criteria) |
 | **Total** | 55 (all WCAG 2.2 A and AA criteria) |

@@ -22,7 +22,7 @@ Evidence supporting the [ACR](ACR-VPAT-2.5-WCAG-2.2.md). Dates are 2026-12-16 un
 | Validation-error state | 0 | 0 | 33 |
 | Dropdown open | 4 | 1 | 27 |
 
-The four findings with the dropdown open are `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one`, and `region`. They occur because Radix UI Select marks the rest of the page `aria-hidden` while its menu is open, so the landmarks and heading are temporarily hidden. The default-state scans show `<main>` and `<h1>` are present. This needs screen-reader confirmation (item M-6 below).
+The four findings with the dropdown open are `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one`, and `region`. They occur because Radix UI Select marks the rest of the page `aria-hidden` while its menu is open, so the landmarks and heading are temporarily hidden. The default-state scans show `<main>` and `<h1>` are present. This needs screen-reader confirmation (item M-6 below, completed with VoiceOver).
 
 ### Findings fixed during this evaluation
 
@@ -35,8 +35,13 @@ The four findings with the dropdown open are `aria-hidden-focus`, `landmark-one-
 | `aria-describedby` pointed at a non-existent element (axe "needs review") | axe | `components/ui/form.tsx` references only the error message |
 | Control borders about 1.3:1 against white (WCAG 1.4.11) | Computed contrast | `--input` darkened in `app/globals.css` |
 | Focus ring about 1.7:1, light gray at 50% opacity | Computed contrast | `--ring` set to a blue |
+| Character limit stated only after it was exceeded (3.3.2) | ACR review | Hint and visible count under the text area, linked with `aria-describedby`. Threshold announcements (90%, over) sent once to the status region. `FormItem` gained a `hasDescription` prop so the reference never dangles. |
 
 A contrast flag on a dropdown item during the first scan disappeared when the scan waited for the open animation to finish. It was a mid-animation measurement, not a defect.
+
+### Re-verification after the character-limit change
+
+Run against the production build on `127.0.0.1:3100` (a development server on another port was not used, since dev mode adds an overlay and extra elements): axe gave 0 violations and 0 needs-review in the default, 320px, and error states, and the same four open-dropdown findings as above. The text area's `aria-describedby` resolved to existing elements both before and after an error, including in the server-rendered HTML. Typing 11 characters produced no announcements. Crossing 90% and exceeding 5,000 each produced exactly one announcement.
 
 ## Scripted browser checks
 
@@ -67,12 +72,12 @@ Record the tester, date, browser/AT versions, and result for each.
 
 | # | Test | Result |
 |---|---|---|
-| M-1 | VoiceOver + Safari: navigate by headings and landmarks, then by form controls. Each field announces its label, role, and value. | |
-| M-2 | VoiceOver: submit empty. The error is announced and focus lands on the text area. | |
-| M-3 | VoiceOver: generate speech. "Generating speech" is announced, then "Speech generated. Your MP3 file has been downloaded." | |
-| M-4 | VoiceOver: change the language. "Voice set to …" is announced. | |
+| M-1 | VoiceOver + Safari: navigate by headings and landmarks, then by form controls. Each field announces its label, role, and value. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
+| M-2 | VoiceOver: submit empty. The error is announced and focus lands on the text area. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
+| M-3 | VoiceOver: generate speech. "Generating speech" is announced, then "Speech generated. Your MP3 file has been downloaded." | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
+| M-4 | VoiceOver: change the language. "Voice set to …" is announced. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-5 | macOS Increase Contrast / Windows High Contrast: all controls and focus remain visible. Review `forced-colors.png` from `browser-checks.mjs`. | |
-| M-6 | VoiceOver: open a dropdown. The options are announced, Escape closes it, and focus returns to the trigger. This resolves ACR criterion 4.1.2. | |
+| M-6 | VoiceOver: open a dropdown. The options are announced, Escape closes it, and focus returns to the trigger. This resolves ACR criterion 4.1.2. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-7 | Browser zoom to 200% and 400% on a real display. | |
 | M-8 | Voice control (Voice Control on macOS) or switch access: say "click Generate Speech". | |
 | M-9 | Windows with NVDA, if the team uses Windows. | |

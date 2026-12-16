@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 const b = await chromium.launch({ channel:'chrome', headless:true })
-const url='http://127.0.0.1:3100/'
+const url = process.argv[2] ?? 'http://127.0.0.1:3000/'
 const ctx = await b.newContext({viewport:{width:1280,height:800}})
 const p = await ctx.newPage()
 await p.goto(url,{waitUntil:'networkidle'})

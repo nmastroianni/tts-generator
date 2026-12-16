@@ -16,7 +16,7 @@ Prepared for institutional review before distributing this tool to the instructi
 ## Before submitting
 
 1. Fill in the `TODO` fields (evaluator, contact, commit hash) in the ACR and the security review.
-2. Complete the manual tests M-1 to M-9 in the [test log](accessibility/test-log.md) and update the two "Partially Supports" ratings if needed.
+2. Complete the remaining manual tests (M-5, M-7, M-8, M-9) and the VoiceOver tester details in the [test log](accessibility/test-log.md), and update the ACR if any result changes a rating.
 3. Delete `.env.local` (see [hardening guide](security/deployment-hardening.md)).
 4. Get legal and security decisions on the open items listed in the security review (section 8).
 
