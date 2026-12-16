@@ -85,7 +85,7 @@ Assumes the intended deployment: one user, localhost only.
 | T3 | Other devices on the network call the app | Spoofing, elevation | Medium if started with defaults | Low–Medium (they can use the user's connection to Microsoft and consume memory) | Hardening guide: start with `-H 127.0.0.1`. | Low if followed |
 | T4 | A web page the designer visits calls the local server | CSRF | Low | Low | Next.js checks `Origin` against `Host` for server actions. `X-Frame-Options: DENY`. | Low |
 | T5 | Oversized or malformed input exhausts memory | Denial of service | Low | Low | Server-side limit of 5,000 characters. Voice checked against an allowlist. Non-string input rejected. | Low |
-| T6 | Malicious or compromised dependency | Tampering | Low | High | `bun audit` is clean (501 packages). Lockfile committed. See dependency audit. | Low–Medium, depends on update practice |
+| T6 | Malicious or compromised dependency | Tampering | Low | High | `bun audit` is clean (467 packages). Lockfile committed. See dependency audit. | Low–Medium, depends on update practice |
 | T7 | Secrets leaked from the repository | Information disclosure | Low | High | No secrets in source or git history. A stale, untracked `.env.local` exists on the developer machine. | Low once that file is deleted before distribution |
 | T8 | Cross-site scripting | Tampering | Low | Low | React escapes output. The app renders no user HTML and does not use `dangerouslySetInnerHTML`. | Low |
 | T9 | Cookie tampering | Tampering | Low | Negligible | Cookie values are checked against the known list before use. | Negligible |
@@ -110,7 +110,7 @@ Assumes the intended deployment: one user, localhost only.
 |---|---|---|
 | `@andresaya/edge-tts` | **GPL-3.0-only** | Copyleft. Distributing software that includes it generally means distributing under GPL-3.0-compatible terms, with source. Your counsel or open-source office should decide whether distributing this repo inside the institution counts as distribution. |
 | `@img/sharp-libvips-darwin-arm64` | LGPL-3.0-or-later | Optional native library used by Next.js image optimization. The app does not use `next/image`. |
-| All others (72 of 74 runtime packages) | MIT, Apache-2.0, ISC, BSD, 0BSD, CC-BY-4.0 | Permissive |
+| All others (37 of 39 runtime packages) | MIT, Apache-2.0, ISC, BSD-3-Clause, CC-BY-4.0 | Permissive |
 
 The project itself has no license file. Add one that matches the decision above.
 

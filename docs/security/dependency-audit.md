@@ -6,10 +6,10 @@
 
 ```
 bun audit v1.4.5
-No vulnerabilities found (checked 501 packages)
+No vulnerabilities found (checked 467 packages)
 ```
 
-501 packages are in the full tree (including development tools). 74 are runtime (production) dependencies, listed with their versions and licenses in [`dependency-inventory.json`](dependency-inventory.json).
+467 packages are in the full tree (including development tools). 39 are runtime (production) dependencies, listed with their versions and licenses in [`dependency-inventory.json`](dependency-inventory.json).
 
 ## Direct dependencies
 
@@ -23,16 +23,16 @@ No vulnerabilities found (checked 501 packages)
 
 Development-only (not shipped in the production runtime): `typescript`, `eslint`, `tailwindcss`, `@types/*`.
 
-## License summary (74 runtime packages)
+## License summary (39 runtime packages)
 
 | License | Count |
 |---|---|
-| MIT | 60 |
+| MIT | 26 |
 | Apache-2.0 | 6 |
 | ISC | 3 |
 | GPL-3.0-only | 1 (`@andresaya/edge-tts`) |
 | LGPL-3.0-or-later | 1 (`@img/sharp-libvips-darwin-arm64`, optional native image library) |
-| BSD-3-Clause, 0BSD, CC-BY-4.0 | 1 each |
+| BSD-3-Clause, CC-BY-4.0 | 1 each |
 
 ## Source review of `@andresaya/edge-tts` 1.9.1
 

@@ -20,9 +20,8 @@ Evidence supporting the [ACR](ACR-VPAT-2.5-WCAG-2.2.md). Dates are 2026-12-16 un
 | Desktop 1280×800 | 0 | 0 | 33 |
 | Reflow 320×640 | 0 | 0 | 33 |
 | Validation-error state | 0 | 0 | 33 |
-| Dropdown open | 4 | 1 | 27 |
 
-The four findings with the dropdown open are `aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one`, and `region`. They occur because Radix UI Select marks the rest of the page `aria-hidden` while its menu is open, so the landmarks and heading are temporarily hidden. The default-state scans show `<main>` and `<h1>` are present. This needs screen-reader confirmation (item M-6 below, completed with VoiceOver).
+Earlier builds had a fourth state, "dropdown open", with four findings (`aria-hidden-focus`, `landmark-one-main`, `page-has-heading-one`, `region`). They came from the custom Radix UI dropdowns, which hid the rest of the page while open. The dropdowns are now native `<select>` elements, that state no longer exists, and the scan list above is complete.
 
 ### Findings fixed during this evaluation
 
@@ -41,7 +40,7 @@ A contrast flag on a dropdown item during the first scan disappeared when the sc
 
 ### Re-verification after the character-limit change
 
-Run against the production build on `127.0.0.1:3100` (a development server on another port was not used, since dev mode adds an overlay and extra elements): axe gave 0 violations and 0 needs-review in the default, 320px, and error states, and the same four open-dropdown findings as above. The text area's `aria-describedby` resolved to existing elements both before and after an error, including in the server-rendered HTML. Typing 11 characters produced no announcements. Crossing 90% and exceeding 5,000 each produced exactly one announcement.
+Run against the production build on `127.0.0.1:3100` (a development server on another port was not used, since dev mode adds an overlay and extra elements): axe gave 0 violations and 0 needs-review in the default, 320px, and error states, and and no open-dropdown findings (the custom dropdowns were later replaced by native selects). The text area's `aria-describedby` resolved to existing elements both before and after an error, including in the server-rendered HTML. Typing 11 characters produced no announcements. Crossing 90% and exceeding 5,000 each produced exactly one announcement.
 
 ## Scripted browser checks
 
@@ -51,8 +50,8 @@ Run against the production build on `127.0.0.1:3100` (a development server on an
 | Focus indicator | Visible on every control (3px ring plus border color) |
 | Empty submit | Focus moves to the text area. `aria-invalid="true"`, message linked by `aria-describedby` |
 | 5,001 characters | "Text must be 5000 characters or fewer" |
-| Keyboard dropdown | Enter opens, ArrowDown moves, Enter selects. Language and voice both update, and focus returns to the trigger |
-| Target size | Smallest control is 130×36 CSS px |
+| Keyboard dropdown (native select) | Tab focuses it. Typing "French" selects it. The language and the voice both update, and "Voice set to Denise, female." is announced in the status region |
+| Target size | Every control is at least 36 CSS px tall and 139 px wide |
 | Text-spacing override (line-height 1.5, letter-spacing 0.12em, word-spacing 0.16em) | No clipped elements |
 | Viewport 640px and 320px | No horizontal overflow |
 | End-to-end generate and download (text "This is a test.") | Recorded before the preview feature. Generation downloaded a valid MP3 (11,808 bytes) automatically. Superseded by the preview results below. |
@@ -90,14 +89,14 @@ Record the tester, date, browser/AT versions, and result for each.
 
 | # | Test | Result |
 |---|---|---|
-| M-1 | VoiceOver + Safari: navigate by headings and landmarks, then by form controls. Each field announces its label, role, and value. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
+| M-1 | VoiceOver + Safari: navigate by headings and landmarks, then by form controls. Each field announces its label, role, and value. | | Run by evaluator (VoiceOver) on the earlier custom dropdowns. **Re-test needed** for the native selects. Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-2 | VoiceOver: submit empty. The error is announced and focus lands on the text area. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-3 | VoiceOver: generate speech. "Generating speech" is announced, then "Speech generated. Use the preview player to listen, then choose Download MP3." | Run by evaluator against the earlier wording ("...has been downloaded"). **Re-test needed** for the current message. |
 | M-4 | VoiceOver: change the language. "Voice set to …" is announced. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-5 | macOS Increase Contrast / Windows High Contrast: all controls and focus remain visible. Review `forced-colors.png` from `browser-checks.mjs`. | |
-| M-6 | VoiceOver: open a dropdown. The options are announced, Escape closes it, and focus returns to the trigger. This resolves ACR criterion 4.1.2. | | Done by evaluator (VoiceOver). Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
+| M-6 | VoiceOver: open a dropdown. The options are announced, Escape closes it, and focus returns to the trigger. This resolves ACR criterion 4.1.2. | | Run by evaluator (VoiceOver) on the earlier custom dropdowns. **Re-test needed**: with native selects, open the list, pick an option, and close with Escape. Tester: TODO · Date: TODO · macOS/Safari/VoiceOver versions: TODO |
 | M-7 | Browser zoom to 200% and 400% on a real display. | |
-| M-8 | Voice control (Voice Control on macOS) or switch access: say "click Generate Speech". | |
+| M-8 | Voice control (Voice Control on macOS) or switch access: say "click Generate Speech". | | **Round 1 (custom dropdowns), evaluator:** Safari: "Click Enter Text" did not focus the text area and "Click Select Language" did not open the menu. Edge: worked. An open menu had no obvious voice command to dismiss it. "Click English (UK)" was not recognized while "Click French" was. **Fix made:** native selects and spoken-form labels without parentheses. **Round 2 needed** in Safari and Edge: say "Click Enter Text", "Click Select Language", "Click English, United Kingdom", then "Press Escape" with a list open. Tester/date/versions: TODO |
 | M-9 | Windows with NVDA, if the team uses Windows. | |
 | M-10 | VoiceOver + Safari: after generating, move to the Preview section. The player is announced as "Generated speech preview", play and pause work, the Download MP3 link is reachable and announced as a link, and editing the text removes the preview. | |
 
