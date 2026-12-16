@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -33,7 +34,7 @@ const formSchema = z.object({
     .min(1, 'Please enter some text')
     .max(
       MAX_TEXT_LENGTH,
-      `Text must be ${MAX_TEXT_LENGTH} characters or fewer`
+      `Text must be ${MAX_TEXT_LENGTH.toLocaleString('en-US')} characters or fewer`
     ),
   language: z.string().min(1, 'Please select a language'),
   voice: z.string().min(1, 'Please select a voice'),
@@ -100,6 +101,27 @@ export default function TextToSpeech() {
 
   const selectedLanguage = form.watch('language')
 
+  // Announce only when the text crosses a threshold, never per keystroke.
+  const textLength = (form.watch('text') ?? '').length
+  const lengthBand =
+    textLength > MAX_TEXT_LENGTH
+      ? 'over'
+      : textLength >= MAX_TEXT_LENGTH * 0.9
+        ? 'near'
+        : 'ok'
+
+  useEffect(() => {
+    if (lengthBand === 'over') {
+      setStatus(
+        `Text is over the ${MAX_TEXT_LENGTH.toLocaleString('en-US')} character limit. Shorten it to continue.`
+      )
+    } else if (lengthBand === 'near') {
+      setStatus(
+        `You are close to the ${MAX_TEXT_LENGTH.toLocaleString('en-US')} character limit.`
+      )
+    }
+  }, [lengthBand])
+
   const availableVoices = useMemo(() => {
     return allVoices.filter((voice) => voice.language === selectedLanguage)
   }, [selectedLanguage])
@@ -162,7 +184,7 @@ export default function TextToSpeech() {
               control={form.control}
               name="text"
               render={({ field }) => (
-                <FormItem>
+                <FormItem hasDescription>
                   <FormLabel>Enter Text</FormLabel>
                   <FormControl>
                     <Textarea
@@ -172,6 +194,25 @@ export default function TextToSpeech() {
                       {...field}
                     />
                   </FormControl>
+                  <div className="flex justify-between gap-4">
+                    <FormDescription>
+                      Up to {MAX_TEXT_LENGTH.toLocaleString('en-US')} characters.
+                    </FormDescription>
+                    {/* Visual count only: hidden from screen readers so it is
+                        not announced on every keystroke. Threshold changes are
+                        announced through the status region instead. */}
+                    <span
+                      aria-hidden="true"
+                      className={`text-sm tabular-nums ${
+                        textLength > MAX_TEXT_LENGTH
+                          ? 'text-destructive'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      {textLength.toLocaleString('en-US')} /{' '}
+                      {MAX_TEXT_LENGTH.toLocaleString('en-US')}
+                    </span>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
