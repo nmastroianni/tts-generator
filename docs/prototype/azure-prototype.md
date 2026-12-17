@@ -78,6 +78,37 @@ The text you entered, the key, and the service's response body are never logged 
 2. Generate a non-English sample (for example French or Japanese) with its matching voice.
 3. Confirm the only outbound connection from the server is to `<region>.tts.speech.microsoft.com`: while generating, run `lsof -nP -a -iTCP -sTCP:ESTABLISHED -c node | grep -v 127.0.0.1`.
 4. Note the time from clicking Generate to the preview appearing.
+5. Run `bun run check-presets`. Every preset should print PASS.
+6. Preview both senses of "content" in the dialog. Do they sound different?
+
+## Pronunciation controls
+
+Designers can correct a word the voice gets wrong, for example "content" (CON-tent, the noun, or con-TENT, the adjective).
+
+**How to use it**
+
+1. Select the word in the text box and choose **Adjust pronunciation**.
+2. In the dialog, pick a ready-made choice (English heteronyms such as content, read, lead, live, record, wind), a saved pronunciation, or **Custom**.
+3. Custom takes a plain respelling ("kun-tent") or, under **Advanced: IPA**, IPA symbols ("kənˈtɛnt"). If IPA is filled in, it is used.
+4. **Preview** speaks the sentence around the word with the fix applied. **Apply** writes the fix into the text. Tick **Remember this pronunciation** to keep it in the saved list.
+5. Fixes appear in the list "Pronunciation fixes in this script", where each one can be edited or removed.
+
+**What gets written in the text:** `[[content|ipa: ˈkɑːn.tɛnt]]` or `[[content|say: kun-tent]]`. Experts can type these directly. A marker that is malformed is read aloud as plain text.
+
+**Limits:** word up to 60 characters, respelling up to 60, IPA up to 80, at most 200 fixes per script, preview sentence up to 300 characters. Markers count toward the 5,000-character limit.
+
+**Behind the scenes:** IPA becomes SSML `<phoneme alphabet="ipa">`, a respelling becomes `<sub alias>`. Everything is escaped before it goes into the request. Azure returns HTTP 400 for IPA it does not recognise, and the app then tells the user to check the IPA or try a respelling.
+
+**Things to know**
+
+- A fix is only as good as the IPA or respelling given. Respellings are the least predictable. Always use Preview.
+- The ready-made IPA values are starting points. They have not been confirmed by ear. Run `bun run check-presets` (uses your key) to confirm Azure accepts each one, then listen to each with Preview and correct `lib/pronunciation-presets.ts` where needed.
+- Each preview is a request to Azure. On the free tier that is 20 per minute and one at a time, and it uses the monthly allowance.
+- Some Azure HD voices do not support `<phoneme>`. This app uses standard neural voices.
+- Saved pronunciations are kept in this browser's `localStorage` (key `tts-saved-pronunciations`), as word, kind and value only. They can be exported to and imported from a JSON file, and an import is validated entry by entry.
+- Not included: a dictionary that applies a fix to every occurrence automatically, pauses, pace and pitch, and presets for other languages.
+
+**Tests run:** 41 offline checks (`bun run test`) covering marker parsing, hostile markers, validators, SSML shape and injection, the HTTP 400 message, and the request limits. A browser run (22 checks, no key needed) covered the dialog, apply, edit, remove, export and import, rejection of a bad import, Escape and focus return, and the friendly "not configured" preview error. axe reported 0 violations with the dialog open and at 320 px.
 
 ## If this approach were adopted
 
@@ -87,5 +118,6 @@ The other documents in `docs/` describe `main` and would need to be revised:
 - **Data handling statement:** the service name and the retention wording.
 - **Dependency audit and inventory:** `@andresaya/edge-tts`, `ws`, and `commander` are gone. Re-run the audit and regenerate the inventory.
 - **Hardening guide:** add key handling and a budget alert (Azure Cost Management).
-- **Accessibility report:** no interface change, so the existing results apply. Re-run the scripts in `docs/accessibility/scripts/` to confirm.
+- **Accessibility report:** the pronunciation dialog and lists are new interface. The existing results do not cover them. Re-run the scripts in `docs/accessibility/scripts/`, and add manual tests: VoiceOver through the dialog (select a word, open, choose a preset, preview, apply), and Voice Control saying "Click Adjust pronunciation".
+- **Data handling statement:** add the `localStorage` entry for saved pronunciations.
 - **Production use needs a paid (S0) resource**, a budget alert, and the institution's own Azure subscription.

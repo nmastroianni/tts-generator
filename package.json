@@ -6,7 +6,9 @@
     "dev": "next dev --turbopack -H 127.0.0.1",
     "build": "next build --turbopack",
     "start": "next start -H 127.0.0.1",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "bun scripts/test-pronunciation.ts",
+    "check-presets": "bun scripts/check-presets.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

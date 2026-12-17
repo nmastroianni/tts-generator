@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import Cookies from 'js-cookie'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -21,6 +21,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Download, Loader2 } from 'lucide-react'
 import { MAX_TEXT_LENGTH, allVoices, languages } from '@/lib/tts-options'
+import { PronunciationTools } from '@/components/pronunciation-tools'
 
 const formSchema = z.object({
   text: z
@@ -77,6 +78,8 @@ export default function TextToSpeech() {
     filename: string
     key: string
   } | null>(null)
+
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -203,11 +206,15 @@ export default function TextToSpeech() {
                       className="resize-none"
                       rows={6}
                       {...field}
+                      ref={(el) => {
+                        field.ref(el)
+                        textareaRef.current = el
+                      }}
                     />
                   </FormControl>
                   <div className="flex justify-between gap-4">
                     <FormDescription>
-                      Up to {MAX_TEXT_LENGTH.toLocaleString('en-US')} characters.
+                      Up to {MAX_TEXT_LENGTH.toLocaleString('en-US')} characters. Pronunciation fixes count toward the limit.
                     </FormDescription>
                     {/* Visual count only: hidden from screen readers so it is
                         not announced on every keystroke. Threshold changes are
@@ -225,6 +232,20 @@ export default function TextToSpeech() {
                     </span>
                   </div>
                   <FormMessage />
+                  <PronunciationTools
+                    textareaRef={textareaRef}
+                    text={form.watch('text') ?? ''}
+                    setText={(value) =>
+                      form.setValue('text', value, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    voice={form.watch('voice')}
+                    voiceLanguage={selectedLanguage}
+                    maxLength={MAX_TEXT_LENGTH}
+                    announce={setStatus}
+                  />
                 </FormItem>
               )}
             />

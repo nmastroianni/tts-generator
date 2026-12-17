@@ -4,8 +4,12 @@ import "server-only";
 // Server-side only: the subscription key must never reach the browser.
 // See docs/prototype/azure-prototype.md for setup and free-tier limits.
 
+import { splitIntoSegments } from "@/lib/pronunciation";
+
 const OUTPUT_FORMAT = "audio-24khz-96kbitrate-mono-mp3";
 const TIMEOUT_MS = 30_000;
+/** Upper bound on the SSML request, so markup cannot inflate a request. */
+const MAX_SSML_LENGTH = 20_000;
 
 export type SpeechResult =
   | { success: true; audio: string }
@@ -29,11 +33,26 @@ export function voiceLanguage(voice: string): string {
   return /^([a-z]{2,3}-[A-Z]{2})-/.exec(voice)?.[1] ?? "en-US";
 }
 
-/** The user's text is placed inside markup, so it is always escaped. */
+/**
+ * The user's text is placed inside markup, so every piece is escaped.
+ * Pronunciation markers ([[word|say: ...]] or [[word|ipa: ...]]) become
+ * <sub> (respelling) or <phoneme> (IPA) elements. Malformed markers stay
+ * plain text, so they can never become markup.
+ */
 export function buildSsml(text: string, voice: string): string {
+  const body = splitIntoSegments(text)
+    .map((segment) => {
+      if (segment.type === "text") return escapeXml(segment.text);
+      const word = escapeXml(segment.word);
+      const value = escapeXml(segment.pron.value);
+      return segment.pron.kind === "ipa"
+        ? `<phoneme alphabet='ipa' ph='${value}'>${word}</phoneme>`
+        : `<sub alias='${value}'>${word}</sub>`;
+    })
+    .join("");
   return (
     `<speak version='1.0' xml:lang='${escapeXml(voiceLanguage(voice))}'>` +
-    `<voice name='${escapeXml(voice)}'>${escapeXml(text)}</voice>` +
+    `<voice name='${escapeXml(voice)}'>${body}</voice>` +
     `</speak>`
   );
 }
@@ -54,7 +73,13 @@ function readConfig():
 }
 
 /** Maps an HTTP status to a message that is safe to show the user. */
-export function messageForStatus(status: number): string {
+export function messageForStatus(
+  status: number,
+  options: { hasMarkers?: boolean } = {}
+): string {
+  if (status === 400 && options.hasMarkers) {
+    return "The speech service could not apply one of the pronunciation fixes. Check the IPA symbols, or try a plain respelling instead.";
+  }
   if (status === 401 || status === 403) {
     return "The speech service is not configured correctly. Please contact the administrator.";
   }
@@ -76,6 +101,15 @@ export async function synthesizeSpeech(
     };
   }
 
+  const ssml = buildSsml(text, voice);
+  if (ssml.length > MAX_SSML_LENGTH) {
+    return {
+      success: false,
+      error: "This text has too many pronunciation fixes. Remove some and try again.",
+    };
+  }
+  const hasMarkers = splitIntoSegments(text).some((x) => x.type === "marker");
+
   try {
     const response = await fetch(
       `https://${config.region}.tts.speech.microsoft.com/cognitiveservices/v1`,
@@ -87,7 +121,7 @@ export async function synthesizeSpeech(
           "X-Microsoft-OutputFormat": OUTPUT_FORMAT,
           "User-Agent": "tts-generator-prototype",
         },
-        body: buildSsml(text, voice),
+        body: ssml,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }
     );
@@ -95,7 +129,10 @@ export async function synthesizeSpeech(
     if (!response.ok) {
       // Log only the status. Never log the text, the key, or the response body.
       console.error("Azure Speech error: HTTP", response.status);
-      return { success: false, error: messageForStatus(response.status) };
+      return {
+        success: false,
+        error: messageForStatus(response.status, { hasMarkers }),
+      };
     }
 
     const audio = Buffer.from(await response.arrayBuffer());
