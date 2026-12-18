@@ -40,32 +40,23 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>
 
+// The saved choice comes from the request's cookies (read on the server in
+// app/page.tsx), so the server and the browser render the same voice and
+// hydration matches.
 function getInitialFormValues(
   languages: Language[],
-  allVoices: Voice[]
+  allVoices: Voice[],
+  saved: { language?: string; voice?: string }
 ) {
-  // This function will run on the client when useForm initializes
-  try {
-    const savedLanguage = Cookies.get('tts-language')
-    const savedVoice = Cookies.get('tts-voice')
-
-    const isValidLanguage = languages.some((l) => l.value === savedLanguage)
-    const isValidVoice = allVoices.some((v) => v.value === savedVoice)
-
-    if (isValidLanguage && isValidVoice && savedLanguage && savedVoice) {
-      // Return values from cookies
-      return {
-        text: '',
-        language: savedLanguage,
-        voice: savedVoice,
-      }
-    }
-  } catch (e) {
-    console.log(e)
-    // This might happen on the server, just fall through to defaults
+  const savedVoice = allVoices.find((v) => v.value === saved.voice)
+  if (
+    savedVoice &&
+    savedVoice.language === saved.language &&
+    languages.some((l) => l.value === saved.language)
+  ) {
+    return { text: '', language: savedVoice.language, voice: savedVoice.value }
   }
 
-  // Fallback defaults if cookies are invalid or not found
   const firstLanguage = languages[0]?.value ?? 'en-US'
   const firstVoice =
     allVoices.find((v) => v.language === firstLanguage)?.value ?? ''
@@ -82,6 +73,8 @@ type Props = {
   /** "fallback" means the live list could not be loaded. */
   voiceSource: 'live' | 'fallback'
   initialUsage: Usage
+  /** The language and voice saved in cookies on an earlier visit. */
+  saved: { language?: string; voice?: string }
 }
 
 export function TextToSpeechForm({
@@ -89,6 +82,7 @@ export function TextToSpeechForm({
   languages,
   voiceSource,
   initialUsage,
+  saved,
 }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -106,25 +100,8 @@ export function TextToSpeechForm({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: getInitialFormValues(languages, allVoices),
+    defaultValues: getInitialFormValues(languages, allVoices, saved),
   })
-
-  const { setValue } = form
-
-  useEffect(() => {
-    const savedLanguage = Cookies.get('tts-language')
-    const savedVoice = Cookies.get('tts-voice')
-
-    const isValidLanguage = languages.some((l) => l.value === savedLanguage)
-    const isValidVoice = allVoices.some((v) => v.value === savedVoice)
-
-    // ✨ We just need to add the variables to the 'if' check ✨
-    // This tells TypeScript they are not undefined inside this block.
-    if (isValidLanguage && isValidVoice && savedLanguage && savedVoice) {
-      setValue('language', savedLanguage, { shouldDirty: false })
-      setValue('voice', savedVoice, { shouldDirty: false })
-    }
-  }, [setValue, languages, allVoices])
 
   const selectedLanguage = form.watch('language')
 
