@@ -68,7 +68,7 @@ export function VoiceSampleButton({ sampleUrl, voiceLabel, announce }: Props) {
     setState('loading')
     announce(`Loading a sample of ${voiceLabel}.`)
     try {
-      audio.currentTime = 0
+      // A finished clip starts again from the beginning; stop() rewinds.
       await audio.play()
       if (audioRef.current === audio) {
         setState('playing')

@@ -89,6 +89,7 @@ export function PronunciationDialog({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   // Portal target exists only in the browser.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- one render after mount is the intent
   useEffect(() => setMounted(true), [])
 
   // Open as a modal once mounted. The browser traps focus, closes on Escape,

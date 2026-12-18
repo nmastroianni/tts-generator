@@ -20,7 +20,6 @@ export type SpeechResult =
 export function escapeXml(value: string): string {
   return value
     // Control characters (other than tab, newline, carriage return) are invalid in XML.
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

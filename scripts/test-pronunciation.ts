@@ -17,7 +17,7 @@ const presetsMod = await import(`${root}lib/pronunciation-presets.ts`);
 const az = await import(`${root}lib/azure-speech.ts`);
 const actions = await import(`${root}app/actions.ts`);
 const usageMod = await import(`${root}lib/usage.ts`);
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, chmodSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // Never touch the real .data folder from tests.
@@ -27,7 +27,8 @@ usageMod.setUsageFileForTests(join(usageDir, "usage.json"));
 let pass = 0;
 let fail = 0;
 const ok = (name: string, cond: boolean, extra = "") => {
-  cond ? pass++ : fail++;
+  if (cond) pass++;
+  else fail++;
   console.log((cond ? "PASS " : "FAIL ") + name + (extra && !cond ? "  " + extra : ""));
 };
 
@@ -147,7 +148,7 @@ const rBig = await az.synthesizeSpeech(many, "en-US-AriaNeural");
 ok("oversized SSML is refused before any request", !rBig.success && calls === 0 && /too many/.test(rBig.error));
 
 // --- actions
-const tooMany = Array.from({ length: 201 }, (_, i) => `[[w|say: a]]`).join(" ");
+const tooMany = Array.from({ length: 201 }, () => `[[w|say: a]]`).join(" ");
 const rMany: any = await actions.generateSpeech(tooMany, "en-US-AriaNeural");
 ok("generateSpeech refuses more than 200 markers", rMany.success === false && /Too many/.test(rMany.error) && calls === 0);
 const pv: any = await actions.previewSpeech("a".repeat(301), "en-US-AriaNeural");
@@ -288,7 +289,6 @@ ok("billable count excludes the wrapper and includes markup",
   az.buildBody("Hi [[content|say: kun-tent]]").length === "Hi <sub alias='kun-tent'>content</sub>".length);
 process.env.AZURE_SPEECH_KEY = "SECRET-KEY-123"; process.env.AZURE_SPEECH_REGION = "eastus";
 rmSync(usageFile, { force: true });
-const month = U.currentMonth();
 const mkFetch = (status: number) => (async (url: any) => String(url).includes("/voices/list")
   ? new Response("[]", { status: 200 })
   : new Response(status === 200 ? new Uint8Array([1, 2]) : "no", { status })) as any;

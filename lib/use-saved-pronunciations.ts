@@ -70,6 +70,7 @@ export function useSavedPronunciations() {
 
   // Read after mount so the server and first client render match.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists after mount
     setItems(readStored())
   }, [])
 

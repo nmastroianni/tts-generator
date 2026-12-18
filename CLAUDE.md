@@ -21,12 +21,16 @@ lives on feature branches.
 bun install --frozen-lockfile
 bun run dev            # http://127.0.0.1:3000
 bun run test           # scripts/test-pronunciation.ts (no network, Azure is stubbed)
-bun run check-presets  # validates lib/pronunciation-presets.ts
-npx tsc --noEmit       # type check
+bun run check-presets  # sends every preset to Azure: spends about 2,700 characters
+bun run lint           # ESLint 10 flat config (eslint.config.mjs)
+npx tsc --noEmit       # type check with TypeScript 7
 ```
 
-`bun run lint` currently fails to load its config because typescript-eslint
-doesn't support TypeScript 7 yet. That isn't a problem in this code.
+TypeScript runs side by side, as Microsoft recommends until TypeScript 7.1:
+`typescript` is an alias for `@typescript/typescript6` (the 6.0 API, which
+typescript-eslint and Next.js need), and `@typescript/native` is TypeScript 7,
+which owns the `tsc` command. Once typescript-eslint supports 7.1, go back to a
+plain `typescript` dependency.
 
 ## Rules
 
