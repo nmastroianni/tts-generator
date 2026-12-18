@@ -15,6 +15,7 @@ import {
   type Pronunciation,
 } from '@/lib/pronunciation'
 import { findPresets } from '@/lib/pronunciation-presets'
+import type { Usage } from '@/lib/usage'
 import type { SavedPronunciation } from '@/lib/use-saved-pronunciations'
 
 export type DialogRequest = {
@@ -31,6 +32,7 @@ type Props = {
   voice: string
   voiceLanguage: string
   saved: SavedPronunciation[]
+  onUsage: (usage: Usage) => void
   /** Returns an error message to show in the dialog, or nothing on success. */
   onApply: (pron: Pronunciation, remember: boolean) => string | void
   onRemove: () => void
@@ -44,6 +46,7 @@ export function PronunciationDialog({
   voice,
   voiceLanguage,
   saved,
+  onUsage,
   onApply,
   onRemove,
   onClose,
@@ -142,6 +145,7 @@ export function PronunciationDialog({
         setError(result.error)
         return
       }
+      if (result.usage) onUsage(result.usage)
       setPreviewUrl(base64ToObjectUrl(result.audio))
       setPreviewState('ready')
     } catch {

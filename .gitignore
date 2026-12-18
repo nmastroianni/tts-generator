@@ -35,6 +35,9 @@ yarn-error.log*
 # the example file holds placeholder names only and is safe to commit
 !.env.example
 
+# local usage estimate (numbers only)
+/.data/
+
 # vercel
 .vercel
 

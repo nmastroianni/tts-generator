@@ -5,6 +5,7 @@ import "server-only";
 // See docs/prototype/azure-prototype.md for setup and free-tier limits.
 
 import { splitIntoSegments } from "@/lib/pronunciation";
+import { recordUsage, type Usage } from "@/lib/usage";
 
 const OUTPUT_FORMAT = "audio-24khz-96kbitrate-mono-mp3";
 const TIMEOUT_MS = 30_000;
@@ -12,7 +13,7 @@ const TIMEOUT_MS = 30_000;
 const MAX_SSML_LENGTH = 20_000;
 
 export type SpeechResult =
-  | { success: true; audio: string }
+  | { success: true; audio: string; usage: Usage }
   | { success: false; error: string };
 
 /** Escape text for use inside an XML element, and drop characters XML forbids. */
@@ -39,8 +40,8 @@ export function voiceLanguage(voice: string): string {
  * <sub> (respelling) or <phoneme> (IPA) elements. Malformed markers stay
  * plain text, so they can never become markup.
  */
-export function buildSsml(text: string, voice: string): string {
-  const body = splitIntoSegments(text)
+export function buildBody(text: string): string {
+  return splitIntoSegments(text)
     .map((segment) => {
       if (segment.type === "text") return escapeXml(segment.text);
       const word = escapeXml(segment.word);
@@ -50,14 +51,17 @@ export function buildSsml(text: string, voice: string): string {
         : `<sub alias='${value}'>${word}</sub>`;
     })
     .join("");
+}
+
+export function buildSsml(text: string, voice: string): string {
   return (
     `<speak version='1.0' xml:lang='${escapeXml(voiceLanguage(voice))}'>` +
-    `<voice name='${escapeXml(voice)}'>${body}</voice>` +
+    `<voice name='${escapeXml(voice)}'>${buildBody(text)}</voice>` +
     `</speak>`
   );
 }
 
-function readConfig():
+export function readConfig():
   | { ok: true; key: string; region: string }
   | { ok: false } {
   const key = process.env.AZURE_SPEECH_KEY?.trim();
@@ -140,7 +144,10 @@ export async function synthesizeSpeech(
       console.error("Azure Speech error: empty audio response");
       return { success: false, error: messageForStatus(500) };
     }
-    return { success: true, audio: audio.toString("base64") };
+    // Azure bills the characters sent (markup included, the speak and voice
+    // tags excepted). Only successful requests are counted.
+    const usage = await recordUsage(buildBody(text).length);
+    return { success: true, audio: audio.toString("base64"), usage };
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     console.error(

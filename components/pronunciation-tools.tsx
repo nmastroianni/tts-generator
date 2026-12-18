@@ -13,6 +13,7 @@ import {
   validateWord,
   type Pronunciation,
 } from '@/lib/pronunciation'
+import type { Usage } from '@/lib/usage'
 import { useSavedPronunciations } from '@/lib/use-saved-pronunciations'
 
 type Props = {
@@ -25,6 +26,8 @@ type Props = {
   maxLength: number
   /** Announces a message through the page's polite status region. */
   announce: (message: string) => void
+  /** Called with the new usage estimate after a preview. */
+  onUsage: (usage: Usage) => void
 }
 
 type Active = DialogRequest & { start: number; end: number }
@@ -40,6 +43,7 @@ export function PronunciationTools({
   voiceLanguage,
   maxLength,
   announce,
+  onUsage,
 }: Props) {
   const uid = useId()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -270,6 +274,7 @@ export function PronunciationTools({
           voice={voice}
           voiceLanguage={voiceLanguage}
           saved={saved.items}
+          onUsage={onUsage}
           onApply={apply}
           onRemove={() => removeFix(active.start, active.end, active.word)}
           onClose={() => setActive(null)}

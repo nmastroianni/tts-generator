@@ -1,8 +1,17 @@
 "use server";
 
-import { MAX_TEXT_LENGTH, allVoices } from "@/lib/tts-options";
+import { MAX_TEXT_LENGTH } from "@/lib/tts-options";
+import { getVoices } from "@/lib/voices";
+import { getUsage } from "@/lib/usage";
 import { synthesizeSpeech } from "@/lib/azure-speech";
 import { MAX_MARKERS, SNIPPET_MAX, parseMarkers } from "@/lib/pronunciation";
+
+// The allowlist is the voice list the page offers (cached, so this is cheap).
+async function isKnownVoice(voice: unknown): Promise<boolean> {
+  if (typeof voice !== "string") return false;
+  const { voices } = await getVoices();
+  return voices.some((v) => v.value === voice);
+}
 
 // Server actions are reachable as HTTP endpoints, so inputs are re-validated
 // here rather than trusting the client-side form schema.
@@ -16,7 +25,7 @@ export async function generateSpeech(text: unknown, voice: unknown) {
       error: `Text is too long. The limit is ${MAX_TEXT_LENGTH} characters.`,
     } as const;
   }
-  if (typeof voice !== "string" || !allVoices.some((v) => v.value === voice)) {
+  if (typeof voice !== "string" || !(await isKnownVoice(voice))) {
     return { success: false, error: "Please select a valid voice." } as const;
   }
 
@@ -42,8 +51,13 @@ export async function previewSpeech(snippet: unknown, voice: unknown) {
       error: `Previews are limited to ${SNIPPET_MAX} characters.`,
     } as const;
   }
-  if (typeof voice !== "string" || !allVoices.some((v) => v.value === voice)) {
+  if (typeof voice !== "string" || !(await isKnownVoice(voice))) {
     return { success: false, error: "Please select a valid voice." } as const;
   }
   return synthesizeSpeech(snippet, voice);
+}
+
+// For refreshing the usage estimate (for example at the start of a new month).
+export async function getUsageAction() {
+  return getUsage();
 }
