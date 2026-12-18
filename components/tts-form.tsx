@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
 import { generateSpeech } from '@/app/actions'
 import { Button } from '@/components/ui/button'
+import { VoiceSampleButton } from '@/components/voice-sample-button'
 import {
   Form,
   FormControl,
@@ -19,7 +20,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Download, Loader2 } from 'lucide-react'
+import { Download, ExternalLink, Loader2 } from 'lucide-react'
 import { MAX_TEXT_LENGTH, type Language, type Voice } from '@/lib/tts-options'
 import { PronunciationTools } from '@/components/pronunciation-tools'
 import { UsageMeter, usageBand } from '@/components/usage-meter'
@@ -174,6 +175,8 @@ export function TextToSpeechForm({
   const availableVoices = useMemo(() => {
     return allVoices.filter((voice) => voice.language === selectedLanguage)
   }, [selectedLanguage, allVoices])
+  const selectedVoiceValue = form.watch('voice')
+  const selectedVoice = allVoices.find((v) => v.value === selectedVoiceValue)
 
   // Reset voice when language changes if current voice is not available
 
@@ -327,24 +330,51 @@ export function TextToSpeechForm({
               control={form.control}
               name="voice"
               render={({ field }) => (
-                <FormItem hasDescription={voiceSource === 'fallback'}>
+                <FormItem hasDescription>
                   <FormLabel>Select Voice</FormLabel>
-                  <FormControl>
-                    <NativeSelect {...field}>
-                      {availableVoices.map((voice) => (
-                        <option key={voice.value} value={voice.value}>
-                          {voice.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </FormControl>
-                  {voiceSource === 'fallback' && (
-                    <FormDescription>
-                      Showing a short built-in voice list because the full list
-                      could not be loaded.
-                    </FormDescription>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FormControl>
+                      <NativeSelect {...field}>
+                        {availableVoices.map((voice) => (
+                          <option key={voice.value} value={voice.value}>
+                            {voice.label}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </FormControl>
+                    {selectedVoice && (
+                      <VoiceSampleButton
+                        sampleUrl={selectedVoice.sampleUrl}
+                        voiceLabel={selectedVoice.label}
+                        announce={setStatus}
+                      />
+                    )}
+                  </div>
+                  <FormDescription>
+                    All voices are standard neural voices included in the
+                    Azure free tier.
+                    {voiceSource === 'fallback' &&
+                      ' Showing a short built-in list because the full list could not be loaded.'}
+                  </FormDescription>
                   <FormMessage />
+                  {/* Microsoft's gallery plays its own samples, so listening
+                      there uses none of this app's speech quota. */}
+                  <p className="text-sm text-muted-foreground">
+                    Not sure which voice to pick?{' '}
+                    <a
+                      href="https://speech.microsoft.com/portal/voicegallery"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      Listen to voice samples in the Microsoft Voice Gallery
+                      <ExternalLink
+                        aria-hidden="true"
+                        className="ml-1 inline h-3.5 w-3.5 align-[-0.125em]"
+                      />
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </p>
                 </FormItem>
               )}
             />

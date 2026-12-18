@@ -4,7 +4,13 @@
 /** Maximum characters accepted per request. */
 export const MAX_TEXT_LENGTH = 5000
 
-export type Voice = { value: string; label: string; language: string }
+export type Voice = {
+  value: string
+  label: string
+  language: string
+  /** A short sample clip hosted by Microsoft. Playing it uses no speech quota. */
+  sampleUrl?: string
+}
 export type Language = { value: string; label: string }
 
 /**

@@ -32,6 +32,10 @@ const FALLBACK: VoiceCatalog = {
 // value can never reach a form control or the speech markup.
 const SHORT_NAME_RE = /^([a-z]{2,3})-[A-Z]{2}-[A-Za-z]+Neural$/;
 const LOCALE_RE = /^[a-z]{2,3}-[A-Z]{2}$/;
+// Microsoft's own sample clips. Only this host and shape are accepted, so the
+// page never loads audio from anywhere the voice list happens to name.
+const SAMPLE_URL_RE =
+  /^https:\/\/ai\.azure\.com\/speechassetscache\/ttsvoice\/[A-Za-z0-9_\-\/]{1,200}\.wav$/;
 const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M} .'\-]{0,39}$/u;
 
 type Raw = Record<string, unknown>;
@@ -62,8 +66,14 @@ export function parseVoiceList(data: unknown): VoiceCatalog | null {
     // what markup they accept (the pronunciation fixes need <phoneme>).
     if (item.VoiceType !== undefined && item.VoiceType !== "Neural") continue;
     if (/Multilingual|HD/.test(shortName)) continue;
+    // Some multilingual voices (such as the en-IN "Indic" ones) lack the word
+    // in their name, so also check the model tag when the service sends one.
+    const tag = item.VoiceTag as Raw | undefined;
+    const series = tag && Array.isArray(tag.ModelSeries) ? tag.ModelSeries : null;
+    if (series && !series.every((s) => s === "Monolingual")) continue;
+    // Generally available voices only: preview voices can change or disappear.
     const status = str(item.Status).toLowerCase();
-    if (status === "deprecated" || status === "retired") continue;
+    if (status !== "" && status !== "ga") continue;
 
     const given = str(item.DisplayName);
     const base = shortName.slice(locale.length + 1).replace(/Neural$/, "");
@@ -71,7 +81,15 @@ export function parseVoiceList(data: unknown): VoiceCatalog | null {
     const gender = str(item.Gender).toLowerCase();
     const label = gender === "female" || gender === "male" ? `${name}, ${gender}` : name;
 
-    voices.push({ value: shortName, label, language: locale });
+    const sample = str(item.PreviewUrl);
+    voices.push({
+      value: shortName,
+      label,
+      language: locale,
+      ...(SAMPLE_URL_RE.test(sample) && !sample.includes("..")
+        ? { sampleUrl: sample }
+        : {}),
+    });
     if (!languageNames.has(locale)) {
       languageNames.set(locale, languageLabel(str(item.LocaleName), locale));
     }

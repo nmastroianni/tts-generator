@@ -176,12 +176,21 @@ const sample = [
   { ShortName: "en-GB-SoniaNeural", DisplayName: "<script>", Gender: "Female", Locale: "en-GB", LocaleName: "English (United Kingdom)", VoiceType: "Neural" },
   { ShortName: "en-US-NeutralNeural", DisplayName: "Sky", Gender: "Neutral", Locale: "en-US", VoiceType: "Neural" },
   { ShortName: "en-US-BadLocaleNeural", Locale: "xx", VoiceType: "Neural" },
+  { ShortName: "en-IN-AartiIndicNeural", DisplayName: "Aarti", Gender: "Female", Locale: "en-IN", VoiceType: "Neural", Status: "GA", VoiceTag: { ModelSeries: ["Multilingual"] } },
+  { ShortName: "en-US-BlueNeural", DisplayName: "Blue", Gender: "Neutral", Locale: "en-US", VoiceType: "Neural", Status: "Preview", VoiceTag: { ModelSeries: ["Monolingual"] } },
+  { ShortName: "en-US-AndrewNeural", DisplayName: "Andrew", Gender: "Male", Locale: "en-US", VoiceType: "Neural", Status: "GA", VoiceTag: { ModelSeries: ["Monolingual"] }, PreviewUrl: "https://ai.azure.com/speechassetscache/ttsvoice/Masterpieces/en-US-Andrew-General-Audio.wav" },
+  { ShortName: "en-US-BrianNeural", DisplayName: "Brian", Gender: "Male", Locale: "en-US", VoiceType: "Neural", Status: "GA", PreviewUrl: "https://evil.example/ttsvoice/x.wav" },
+  { ShortName: "en-US-ChrisNeural", DisplayName: "Chris", Gender: "Male", Locale: "en-US", VoiceType: "Neural", Status: "GA", PreviewUrl: "https://ai.azure.com/speechassetscache/ttsvoice/../../x.wav" },
   null, 5, "x",
 ];
 const parsed = voicesMod.parseVoiceList(sample);
 const names = parsed.voices.map((v: any) => v.value);
 ok("voice list keeps only English and Spanish", !names.some((n: string) => n.startsWith("fr-")) && names.includes("es-AR-ElenaNeural") && names.includes("en-IN-NeerjaNeural"));
 ok("voice list drops HD, multilingual and deprecated voices", !names.some((n: string) => /HD|Multilingual|Old/.test(n)));
+ok("voice list drops voices tagged multilingual and preview voices", !names.includes("en-IN-AartiIndicNeural") && !names.includes("en-US-BlueNeural") && names.includes("en-US-AndrewNeural"));
+const byName = (n: string) => parsed.voices.find((v: any) => v.value === n);
+ok("voice keeps Microsoft's sample clip link", byName("en-US-AndrewNeural").sampleUrl === "https://ai.azure.com/speechassetscache/ttsvoice/Masterpieces/en-US-Andrew-General-Audio.wav");
+ok("sample links from other hosts or with '..' are dropped", byName("en-US-BrianNeural").sampleUrl === undefined && byName("en-US-ChrisNeural").sampleUrl === undefined && byName("en-US-AriaNeural").sampleUrl === undefined);
 ok("voice list drops malformed names and locales", !names.some((n: string) => /[<>'"]|BadLocale/.test(n)));
 ok("voice labels are speakable ('Aria, female')", parsed.voices.find((v: any) => v.value === "en-US-AriaNeural").label === "Aria, female");
 ok("unsafe display name is replaced by the voice name", parsed.voices.find((v: any) => v.value === "en-GB-SoniaNeural").label === "Sonia, female");
